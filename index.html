@@ -176,14 +176,14 @@ nav.bottom a:active{color:var(--green)}
   <section id="enquete">
     <div class="card">
       <h2>Enquete: queremos essa tradução</h2>
-      <p class="hint">Estes são os jogos do catálogo que estão <strong>sem PT-BR oficial</strong> e ainda não têm tradução de fã conferida e cadastrada aqui. Vota nos que tu mais quer em português: a ordem dos mais votados é o que orienta a escolha dos próximos projetos, um de cada vez.</p>
+      <p class="hint">Estes são os jogos do catálogo que estão <strong>sem PT-BR oficial</strong> e ainda não têm tradução de fã conferida e cadastrada aqui. Vota nos que tu mais quer em português: a ordem dos mais votados é o que orienta a escolha dos próximos projetos, um de cada vez. O ranking mostra <strong>só os 10 mais votados</strong> — com biblioteca de 200 e poucos jogos, mostrar 100 no gráfico viraria 100 projetos na fila, e a ideia é o contrário: focar em poucos, entregar um bom trabalho no menor tempo possível e aprender com cada um.</p>
       <div class="notice" role="note">
         <h3>Antes de votar, lê isso com calma</h3>
         <p><strong>Votar é mostrar interesse, não é promessa de tradução.</strong> Nem todo jogo permite tradução de fã: alguns travam nos arquivos — o texto e as imagens ficam protegidos ou inacessíveis — e nesses casos só a tradução oficial da desenvolvedora resolve. Isso já aconteceu comigo: travei num jogo por causa das imagens e só consegui depois de muito estudo. Pode acontecer de eu tentar e não conseguir.</p>
         <p>Se isso acontecer, eu aviso aqui com sinceridade, estudo mais um pouco e, se fizer sentido, tento entrar em contato com a desenvolvedora. <strong>Nada disso é garantido, e nenhum prazo é prometido.</strong> Prefiro ser sincero agora a criar uma expectativa e não entregar do jeito combinado — e a não me encher de tarefas que talvez nem dê pra concluir.</p>
       </div>
-      <h3 style="margin-top:18px">Ranking dos mais votados</h3>
-      <p class="hint">O gráfico mostra a <strong>porcentagem de aprovação</strong> de cada jogo: de cada 100 pessoas que votaram, quantas escolheram aquele jogo. É assim que dá pra ter uma noção de quais projetos vêm primeiro. A ideia é traduzir tudo que eu conseguir, por partes, um de cada vez — o ranking só define a <strong>ordem</strong>, ninguém fica de fora por estar embaixo. E vale o aviso aí de cima: porcentagem alta não é promessa, porque nem todo jogo permite tradução de fã.</p>
+      <h3 style="margin-top:18px">Ranking: os 10 mais votados</h3>
+      <p class="hint">O gráfico mostra <strong>só os 10 jogos mais votados</strong>, com a <strong>porcentagem de aprovação</strong> de cada um: de cada 100 pessoas que votaram, quantas escolheram aquele jogo. É assim que dá pra ter uma noção de quais projetos vêm primeiro, sem o gráfico crescer até virar uma fila de 100 projetos impossíveis de terminar. Os outros jogos continuam na enquete e recebendo votos na lista acima — quando um deles passa alguém do top 10, ele entra no gráfico. O foco é um projeto de cada vez, bem feito e no menor tempo possível. E vale o aviso aí de cima: porcentagem alta não é promessa, porque nem todo jogo permite tradução de fã.</p>
       <ul class="legend">
         <li><span class="dot green"></span><span><strong>Projeto iniciado</strong> — passou bem na votação, eu aprovei e já comecei a traduzir. Esse selo só aparece quando eu marco, não é automático.</span></li>
         <li><span class="dot blue"></span><span><strong>Possivelmente o próximo</strong> — votação alta (tipo 80–90%) e é o candidato a entrar assim que o projeto atual terminar.</span></li>
@@ -191,8 +191,9 @@ nav.bottom a:active{color:var(--green)}
         <li><span class="dot grey"></span><span><strong>Abaixo de 60%</strong> — por enquanto só a porcentagem, esperando mais votos pra subir na fila.</span></li>
       </ul>
       <div class="rank-summary" id="ranking-resumo"></div>
-      <p class="hint">Nesta prévia, teu voto fica salvo neste navegador, então o gráfico conta só este aparelho: jogo que tu votar fica com 100% e o resto com 0%, só pra tu ver o gráfico funcionando. Quando o site for publicado, os votos de todo mundo somam e a porcentagem vira a de verdade. Toca de novo no botão pra retirar o voto.</p>
+      <p class="hint">Nesta prévia, teu voto fica salvo neste navegador, então o gráfico conta só este aparelho: jogo que tu votar fica com 100%, sobe pro top 10 e o resto fica com 0%, só pra tu ver o gráfico funcionando. Quando o site for publicado, os votos de todo mundo somam e a porcentagem vira a de verdade. Toca de novo no botão pra retirar o voto.</p>
       <ul class="games" id="ranking"></ul>
+      <p class="hint" id="ranking-nota" style="margin-top:12px"></p>
     </div>
   </section>
 
@@ -244,7 +245,7 @@ nav.bottom a:active{color:var(--green)}
 
 É só buscar o jogo aqui: [link do site]
 
-Teu jogo favorito está sem PT-BR oficial? Vota nele na enquete “Queremos essa tradução”. No ranking dá pra ver a porcentagem de aprovação de cada jogo: quem passa de 60% entra na fila de prioridade, e quando um projeto começa ele ganha o selo “Projeto iniciado”. A ideia é traduzir tudo que eu conseguir, por partes — o ranking só define a ordem. Só um aviso sincero: votar é mostrar interesse, não é promessa — nem todo jogo permite tradução de fã, alguns travam nos arquivos e só a desenvolvedora resolve. Se eu tentar e não conseguir, aviso com sinceridade. Nada é garantido, mas a ordem dos mais votados orienta meus próximos projetos.
+Teu jogo favorito está sem PT-BR oficial? Vota nele na enquete “Queremos essa tradução”. No ranking dá pra ver os 10 jogos mais votados, com a porcentagem de aprovação de cada um: quem passa de 60% entra na fila de prioridade, e quando um projeto começa ele ganha o selo “Projeto iniciado”. O gráfico fica só no top 10 de propósito: foco em poucos projetos, um de cada vez, bem feitos e no menor tempo possível — os outros jogos continuam recebendo votos e entram no gráfico quando sobem. Só um aviso sincero: votar é mostrar interesse, não é promessa — nem todo jogo permite tradução de fã, alguns travam nos arquivos e só a desenvolvedora resolve. Se eu tentar e não conseguir, aviso com sinceridade. Nada é garantido, mas a ordem dos mais votados orienta meus próximos projetos.
 
 Conhece alguma tradução de fã que ainda não está na lista? Me manda que eu adiciono, com os créditos de quem traduziu.</div>
       <button type="button" class="primary" id="btn-copiar" style="margin-top:14px">Copiar texto</button>
@@ -407,7 +408,12 @@ function renderizarRanking() {
     '<div class="counter ok"><span>' + conta("iniciado") + "</span><small>projeto(s) iniciado(s)</small></div>" +
     '<div class="counter fan"><span>' + (conta("proximo") + conta("prioridade")) + "</span><small>na fila de prioridade (60%+)</small></div>" +
     '<div class="counter"><span>' + votos.length + "</span><small>voto(s) teu(s) nesta prévia</small></div>";
-  document.getElementById("ranking").innerHTML = linhas.map(function (l, i) {
+  var top10 = linhas.slice(0, 10);
+  var fora = linhas.length - top10.length;
+  document.getElementById("ranking-nota").textContent = fora > 0
+    ? "Mostrando os " + top10.length + " mais votados de " + linhas.length + " jogos na enquete. Os outros " + fora + " continuam recebendo votos na lista de jogos acima e entram no gráfico quando passarem alguém do top 10 — assim o ranking não vira uma fila de 100 projetos."
+    : "Mostrando todos os " + linhas.length + " jogos da enquete. Se a lista crescer, o gráfico fica só nos 10 mais votados.";
+  document.getElementById("ranking").innerHTML = top10.map(function (l, i) {
     var j = l.jogo;
     var copia = { appid: j.appid, nome: j.nome, ptbr: j.ptbr, ptpt: j.ptpt, idiomas: j.idiomas,
       detalhe: detalheDe(j) + (l.votou ? " Teu voto está registrado neste navegador." : " Ainda sem teu voto."),
