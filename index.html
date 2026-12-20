@@ -301,7 +301,7 @@ nav.bottom a:active{color:var(--green)}
         <h3>Como funciona, sem promessa falsa</h3>
         <p><strong>Lista de desejos:</strong> se o teu perfil e a tua lista estiverem <strong>públicos</strong>, a Steam entrega os jogos pela fonte oficial dela, <strong>sem chave e sem senha</strong>. Perfil ou lista privados = a Steam não entrega nada, e aqui ninguém contorna isso.</p>
         <p><strong>Biblioteca:</strong> a Steam só entrega a biblioteca completa com uma <strong>chave gratuita tua</strong> da Steam Web API (cria em <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700">steamcommunity.com/dev/apikey</a>, logado na tua conta), e os <strong>detalhes dos jogos do perfil precisam estar públicos</strong> nas <a href="https://steamcommunity.com/my/edit/settings" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700">configurações de privacidade</a>. Sem chave, a Steam recusa — testado, ela responde “não autorizado”. <strong>Nunca cola tua senha aqui</strong> (nem em site nenhum): este site não pede senha. A chave, se tu colar no campo abaixo, não é salva neste site nem enviada pra terceiros: ela vai só pra própria Steam, na consulta oficial da tua biblioteca — e, como ela viaja no link da consulta, pode ficar no histórico do teu navegador, então não compartilha esse link com ninguém.</p>
-        <p>Um detalhe técnico honesto: a Steam não deixa outros sites lerem esses dados direto pelo navegador. Então o caminho é em dois passos rápidos: aqui a gente monta o <strong>link oficial da Steam</strong> com os teus jogos, tu abre, copia tudo e cola de volta aqui. Leva menos de um minuto e funciona sem cadastro neste site.</p>
+        <p>Um detalhe técnico honesto: a Steam não deixa outros sites lerem esses dados direto pelo navegador. Então o caminho é em dois passos rápidos: aqui a gente monta o <strong>link oficial da Steam</strong> com os teus jogos, tu abre, copia tudo e cola de volta aqui. Leva menos de um minuto e funciona sem cadastro neste site. A lista de desejos só traz os números dos jogos (appids), então os <strong>nomes dos jogos fora do catálogo</strong> a página busca sozinha na fonte oficial da Steam; se o navegador bloquear essa busca, ela monta o mesmo tipo de link oficial pra tu copiar e colar os nomes também — nenhum jogo fica aparecendo só como número.</p>
       </div>
       <label for="steam-key">Chave da Steam Web API (só pra biblioteca; lista de desejos não precisa)</label>
       <input id="steam-key" type="password" autocomplete="off" placeholder="Cola tua chave só se for verificar a biblioteca">
@@ -333,7 +333,7 @@ nav.bottom a:active{color:var(--green)}
   <section id="fonte">
     <div class="card">
       <h2>De onde vêm os dados</h2>
-      <p>O idioma de cada jogo vem da página oficial dele na Steam (campo de idiomas suportados), consultada em 20/12/2026. PT-BR oficial só é marcado quando “Portuguese - Brazil” consta lá — português de Portugal não conta como brasileiro. Os jogos da tua lista de desejos ou biblioteca vêm da fonte oficial da Steam (Steam Web API) e são cruzados com esse catálogo aqui no teu navegador; jogo fora do catálogo aparece como “não conferido”, sem chute.</p>
+      <p>O idioma de cada jogo vem da página oficial dele na Steam (campo de idiomas suportados), consultada em 20/12/2026. PT-BR oficial só é marcado quando “Portuguese - Brazil” consta lá — português de Portugal não conta como brasileiro. Os jogos da tua lista de desejos ou biblioteca vêm da fonte oficial da Steam (Steam Web API) e são cruzados com esse catálogo aqui no teu navegador; como a lista de desejos só traz os números dos jogos, o nome de quem está fora do catálogo também vem da fonte oficial da Steam. Jogo fora do catálogo aparece como “não conferido”, sem chute.</p>
       <p class="hint">Dos 59 jogos conferidos: 46 têm PT-BR oficial, 1 tem tradução de fã conhecida e cadastrada (Universe for Sale) e 12 estão sem PT-BR oficial, incluindo Don’t Starve Together, que só tem português de Portugal. “Sem PT-BR oficial” não afirma que não exista tradução de fã: ela só entra aqui depois de conferida nas fontes de tradução e cadastrada com os créditos. Enquanto não conferida, o jogo fica na enquete — e nem todo jogo permite tradução de fã, como está explicado no aviso da enquete.</p>
     </div>
   </section>
@@ -474,9 +474,11 @@ function itemHTML(jogo, posicao) {
     acoes += '<button type="button" class="fav" data-favoritar="' + jogo.appid + '" aria-pressed="' + fav + '" aria-label="' +
       (fav ? "Remover dos favoritos" : "Adicionar aos favoritos") + '">' + (fav ? "★ Favorito" : "☆ Favoritar") + "</button></div>";
   } else if (e === "desconhecido") {
-    var tituloPedido = "Pedido de jogo: " + jogo.nome;
+    var tituloPedido = jogo.nomePendente && jogo.appid
+      ? "Pedido de jogo (appid " + jogo.appid + ")"
+      : "Pedido de jogo: " + jogo.nome;
     var corpoPedido = jogo.appid
-      ? "Jogo: " + jogo.nome + "\nSteam: https://store.steampowered.com/app/" + jogo.appid + "/\n\nQuero saber se tem PT-BR oficial ou tradução de fã, e votar se não tiver."
+      ? "Jogo: " + (jogo.nomePendente ? "appid " + jogo.appid + " (nome ainda não buscado)" : jogo.nome) + "\nSteam: https://store.steampowered.com/app/" + jogo.appid + "/\n\nQuero saber se tem PT-BR oficial ou tradução de fã, e votar se não tiver."
       : "Jogo: " + jogo.nome + "\n\nQuero saber se tem PT-BR oficial ou tradução de fã, e votar se não tiver.";
     acoes = '<div class="actions"><a target="_blank" rel="noopener" href="https://github.com/DouglasSVieira/tem-pt-br/issues/new?title=' +
       encodeURIComponent(tituloPedido) + "&body=" + encodeURIComponent(corpoPedido) +
@@ -635,8 +637,9 @@ function acharJogo(linha) {
   if (appid) {
     var porId = CATALOGO.filter(function (j) { return j.appid === appid; })[0];
     if (porId) return porId;
-    return { appid: appid, nome: "App " + appid, estado: "desconhecido",
-      detalhe: "Ainda não está no catálogo conferido. Toca no nome pra ver os idiomas na página da Steam." };
+    return { appid: appid, nome: nomesSteam[appid] || "Buscando nome na Steam…",
+      nomePendente: !nomesSteam[appid], estado: "desconhecido",
+      detalhe: "Ainda não está no catálogo conferido (appid " + appid + "). Toca no nome pra ver os idiomas na página da Steam." };
   }
   var alvo = normalizar(linha);
   var exato = CATALOGO.filter(function (j) { return normalizar(j.nome) === alvo; })[0];
@@ -664,17 +667,162 @@ document.getElementById("btn-manual").addEventListener("click", function () {
     var chave = jogo.appid || normalizar(jogo.nome);
     if (!vistos[chave]) { vistos[chave] = true; resultados.push(jogo); }
   });
-  var conta = function (e) {
-    return resultados.filter(function (j) { return (j.estado || estadoDe(j)) === e; }).length;
-  };
-  status.textContent = resultados.length + " jogo(s): " + conta("com") + " com PT-BR oficial, " +
-    conta("fan") + " com tradução de fã conferida, " + conta("sem") + " sem PT-BR oficial" +
-    (conta("bloqueado") ? ", " + conta("bloqueado") + " que não poderá(ão) ser traduzido(s) (motivo na tabela)" : "") +
-    (conta("desconhecido") ? " e " + conta("desconhecido") + " ainda não conferido(s)." : ".");
-  document.getElementById("lista-manual").innerHTML = resultados.map(function (j) { return itemHTML(j); }).join("");
+  manualResultados = resultados;
+  renderizarManual();
+  resolverNomes(resultados);
 });
 
 
+
+/* ---- Nomes dos jogos fora do catálogo ----
+   A lista de desejos da Steam só entrega os números (appids), sem
+   nome — por isso jogo fora do catálogo aparecia como "App 1122690".
+   Os nomes vêm da fonte oficial da Steam (IStoreBrowseService/
+   GetItems), que devolve vários jogos de uma vez e aceita o formato
+   JSONP: a página pede os nomes direto e eles entram no resultado
+   sozinhos. Se o navegador ou algum bloqueador barrar esse pedido,
+   cai no mesmo fluxo honesto de copiar e colar: link oficial montado
+   aqui, tu abre, copia tudo e cola de volta. */
+var nomesSteam = {};
+var manualResultados = null;
+var filaNomesColar = [];
+var contadorJsonp = 0;
+function renderizarManual() {
+  if (!manualResultados) return;
+  var conta = function (e) {
+    return manualResultados.filter(function (j) { return (j.estado || estadoDe(j)) === e; }).length;
+  };
+  document.getElementById("status-manual").textContent =
+    manualResultados.length + " jogo(s): " + conta("com") + " com PT-BR oficial, " +
+    conta("fan") + " com tradução de fã conferida, " + conta("sem") + " sem PT-BR oficial" +
+    (conta("bloqueado") ? ", " + conta("bloqueado") + " que não poderá(ão) ser traduzido(s) (motivo na tabela)" : "") +
+    (conta("desconhecido") ? " e " + conta("desconhecido") + " ainda não conferido(s)." : ".");
+  document.getElementById("lista-manual").innerHTML =
+    manualResultados.map(function (j) { return itemHTML(j); }).join("");
+}
+function urlNomesSteam(appids) {
+  var payload = {
+    ids: appids.map(function (id) { return { appid: id }; }),
+    context: { language: "brazilian", country_code: "BR" },
+    data_request: { include_basic_info: true }
+  };
+  return "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" +
+    encodeURIComponent(JSON.stringify(payload));
+}
+function extrairNomesSteam(dados) {
+  var mapa = {};
+  var itens = dados && dados.response && dados.response.store_items;
+  if (Array.isArray(itens)) {
+    itens.forEach(function (item) {
+      var appid = Number(item && (item.appid || item.id));
+      if (appid && item.name) mapa[appid] = item.name;
+    });
+    return mapa;
+  }
+  /* Formato da página de detalhes da loja: {"1122690": {data: {name}}} */
+  if (dados && typeof dados === "object") {
+    Object.keys(dados).forEach(function (k) {
+      var d = dados[k] && dados[k].data;
+      if (/^\d+$/.test(k) && d && d.name) mapa[Number(k)] = d.name;
+    });
+  }
+  return mapa;
+}
+function aplicarNomesSteam(mapa) {
+  var achados = 0;
+  Object.keys(mapa).forEach(function (k) { nomesSteam[k] = mapa[k]; achados++; });
+  [steamResultados, manualResultados].forEach(function (lista) {
+    if (!lista) return;
+    lista.forEach(function (j) {
+      if (j.appid && nomesSteam[j.appid] && j.nomePendente) {
+        j.nome = nomesSteam[j.appid];
+        j.nomePendente = false;
+      }
+    });
+  });
+  renderizarSteam();
+  renderizarManual();
+  return achados;
+}
+function buscarNomesJsonp(appids, aoTerminar) {
+  var nomeCallback = "temPtBrNomes" + (++contadorJsonp);
+  var script = document.createElement("script");
+  var pronto = false;
+  var relogio = setTimeout(function () { terminar(null); }, 12000);
+  function terminar(mapa) {
+    if (pronto) return;
+    pronto = true;
+    clearTimeout(relogio);
+    try { delete window[nomeCallback]; } catch (err) { window[nomeCallback] = undefined; }
+    if (script.parentNode) script.parentNode.removeChild(script);
+    aoTerminar(mapa);
+  }
+  window[nomeCallback] = function (dados) { terminar(extrairNomesSteam(dados)); };
+  script.onerror = function () { terminar(null); };
+  script.src = urlNomesSteam(appids) + "&format=jsonp&jsonp=" + nomeCallback;
+  document.head.appendChild(script);
+}
+function mostrarPassoNomes() {
+  if (!filaNomesColar.length) return;
+  var lote = filaNomesColar[0];
+  statusSteam("Não consegui buscar os nomes dos jogos fora do catálogo direto pelo navegador (bloqueio dele ou de algum bloqueador, não erro teu). Faz o passo abaixo que os nomes entram no resultado:");
+  mostrarPassos("Buscar os nomes dos jogos na Steam" +
+    (filaNomesColar.length > 1 ? " (parte 1 de " + filaNomesColar.length + ")" : ""), [
+    "Toca no botão abaixo: abre a página oficial da Steam com os dados de " + lote.length + " jogo(s) da tua lista, incluindo o nome de cada um.",
+    "Naquela página, seleciona tudo e copia (<strong>Ctrl+A</strong>, depois <strong>Ctrl+C</strong>; no celular, pressiona e segura, “Selecionar tudo”, “Copiar”).",
+    "Volta aqui, cola na caixa abaixo e toca em <strong>“Verificar o que colei”</strong>. Os nomes substituem os números no resultado."
+  ], urlNomesSteam(lote), "Abrir os nomes dos jogos na Steam");
+}
+function marcarSemNome(appids) {
+  /* A Steam respondeu, mas sem nome pra estes (ex.: jogo removido da
+     loja): título honesto em vez de "buscando" pra sempre. O appid
+     continua no detalhe e o pedido usa o appid. */
+  [steamResultados, manualResultados].forEach(function (lista) {
+    if (!lista) return;
+    lista.forEach(function (j) {
+      if (j.nomePendente && appids.indexOf(j.appid) !== -1) {
+        j.nome = "A Steam não devolveu o nome deste jogo";
+      }
+    });
+  });
+  renderizarSteam();
+  renderizarManual();
+}
+function resolverNomes(resultados) {
+  var pendentes = [];
+  resultados.forEach(function (j) {
+    if (j.appid && j.nomePendente && !nomesSteam[j.appid] &&
+        pendentes.indexOf(j.appid) === -1) pendentes.push(j.appid);
+  });
+  if (!pendentes.length) { aplicarNomesSteam({}); return; }
+  var lotes = [];
+  for (var i = 0; i < pendentes.length; i += 50) lotes.push(pendentes.slice(i, i + 50));
+  var restantes = lotes.length;
+  lotes.forEach(function (lote) {
+    buscarNomesJsonp(lote, function (mapa) {
+      if (mapa && Object.keys(mapa).length) {
+        aplicarNomesSteam(mapa);
+        var faltantes = lote.filter(function (id) { return !mapa[id]; });
+        if (faltantes.length) marcarSemNome(faltantes);
+      } else {
+        filaNomesColar.push(lote);
+      }
+      restantes--;
+      if (!restantes && filaNomesColar.length) {
+        /* Sem nome buscado, o título avisa em vez de mostrar só o número. */
+        [steamResultados, manualResultados].forEach(function (lista) {
+          if (!lista) return;
+          lista.forEach(function (j) {
+            if (j.nomePendente) j.nome = "Nome ainda não buscado na Steam";
+          });
+        });
+        renderizarSteam();
+        renderizarManual();
+        mostrarPassoNomes();
+      }
+    });
+  });
+}
 
 /* ---- Verificar biblioteca / lista de desejos pelo link ----
    A lista de desejos pública sai da fonte oficial da Steam sem chave
@@ -775,11 +923,17 @@ function iniciarSteam(modo) {
     ], url, "Abrir minha " + rotulo + " na Steam");
   });
 }
+function analisarJsonSteam(texto) {
+  var t = String(texto || "").trim();
+  /* Aceita também a resposta embrulhada do formato JSONP: cb({...}) */
+  var m = t.match(/^[A-Za-z_$][\w$]*\(([\s\S]*)\)\s*;?$/);
+  if (m) t = m[1];
+  try { return JSON.parse(t); } catch (err) { return null; }
+}
 function extrairJogosSteam(texto) {
   var t = String(texto || "").trim();
   if (!t) return null;
-  var dados = null;
-  try { dados = JSON.parse(t); } catch (err) { dados = null; }
+  var dados = analisarJsonSteam(t);
   if (dados) {
     var lista = null;
     if (dados.response && Array.isArray(dados.response.items)) lista = dados.response.items;
@@ -811,6 +965,25 @@ function processarColadoSteam(texto) {
     iniciarSteam(steamCtx.modo);
     return;
   }
+  /* Colou a resposta com os nomes dos jogos (passo de buscar nomes):
+     aplica os nomes no resultado que já está na tela. */
+  var mapaNomes = extrairNomesSteam(analisarJsonSteam(t));
+  if (Object.keys(mapaNomes).length) {
+    aplicarNomesSteam(mapaNomes);
+    var loteColado = filaNomesColar.shift();
+    if (loteColado) {
+      var faltantesColado = loteColado.filter(function (id) { return !mapaNomes[id]; });
+      if (faltantesColado.length) marcarSemNome(faltantesColado);
+    }
+    document.getElementById("steam-colado").value = "";
+    if (filaNomesColar.length) {
+      mostrarPassoNomes();
+    } else {
+      document.getElementById("passos-steam").hidden = true;
+      statusSteam("Nomes buscados na Steam e aplicados no resultado abaixo.");
+    }
+    return;
+  }
   var jogos = extrairJogosSteam(t);
   if (jogos === null) {
     /* Não é o retorno da Steam: tenta como lista colada, um por linha. */
@@ -834,12 +1007,15 @@ function processarColadoSteam(texto) {
     if (vistos[j.appid]) return;
     vistos[j.appid] = true;
     var doCatalogo = CATALOGO.filter(function (c) { return c.appid === j.appid; })[0];
-    resultados.push(doCatalogo || { appid: j.appid, nome: j.nome || ("App " + j.appid),
+    resultados.push(doCatalogo || { appid: j.appid,
+      nome: j.nome || nomesSteam[j.appid] || "Buscando nome na Steam…",
+      nomePendente: !j.nome && !nomesSteam[j.appid],
       estado: "desconhecido",
-      detalhe: "Ainda não está no catálogo conferido daqui — não dá pra afirmar se tem PT-BR. Pede esse jogo que ele entra na fila de conferência." });
+      detalhe: "Ainda não está no catálogo conferido daqui (appid " + j.appid + ") — não dá pra afirmar se tem PT-BR. Pede esse jogo que ele entra na fila de conferência." });
   });
   steamResultados = resultados;
   renderizarSteam();
+  resolverNomes(resultados);
 }
 function renderizarSteam() {
   if (!steamResultados) return;
