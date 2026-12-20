@@ -35,9 +35,24 @@ section#buscar{margin-top:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px 16px}
 .hint{color:var(--muted);font-size:.98rem}
 label{display:block;font-weight:700;margin:14px 0 8px}
-input[type=search],textarea{width:100%;background:#0a1424;color:var(--text);
+input[type=search],input[type=url],input[type=password],textarea{width:100%;background:#0a1424;color:var(--text);
   border:2px solid var(--line);border-radius:14px;padding:16px;font:inherit;font-size:1.05rem}
-input[type=search]:focus,textarea:focus{outline:none;border-color:var(--blue)}
+input[type=search]:focus,input[type=url]:focus,input[type=password]:focus,textarea:focus{outline:none;border-color:var(--blue)}
+.modos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.modos button{min-height:60px;font-size:1.02rem}
+.modos button.desejos{background:var(--green);border-color:var(--green);color:#06230f}
+.steps{border:2px dashed var(--blue);border-radius:14px;padding:16px;margin-top:16px;background:#0a1a2c}
+.steps ol{margin:8px 0;padding-left:1.4em}
+.steps li{margin-bottom:8px}
+.steps .pedir{margin-top:10px}
+.actions a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;
+  font-weight:800;border-radius:14px;border:2px solid var(--blue);background:var(--blue);
+  color:#04263a;min-height:54px;padding:10px 14px;font-size:.98rem;flex:1 1 170px}
+.bulk{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.bulk button,.bulk a{flex:1 1 200px}
+.bulk a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;
+  font-weight:800;border-radius:14px;border:2px solid var(--blue);background:var(--panel2);
+  color:var(--blue);min-height:56px;padding:12px 18px}
 textarea{min-height:150px;resize:vertical}
 button{font:inherit;font-weight:800;border-radius:14px;border:2px solid var(--line);
   background:var(--panel2);color:var(--text);min-height:56px;padding:12px 18px;cursor:pointer}
@@ -274,8 +289,36 @@ nav.bottom a:active{color:var(--green)}
 
   <section id="minha-lista">
     <div class="card">
-      <h2>Verificar minha lista</h2>
-      <p class="hint">Cola um jogo por linha: nome, link da loja ou número do app (appid). A conferência usa o catálogo acima; jogo fora dele aparece como “ainda não conferido”, sem chute — e pode ser pedido pelo botão “Pedir um jogo”.</p>
+      <h2>Verificar minha biblioteca ou lista de desejos</h2>
+      <p class="hint">Em vez de colar jogo por jogo, cola o <strong>link do teu perfil, da tua lista de desejos ou da tua biblioteca</strong> da Steam. A conferência cruza os teus jogos com o catálogo daqui: tu já descobre o que está <strong>sem PT-BR oficial antes de comprar ou baixar</strong> — e vota ou pede a tradução ali mesmo, no resultado.</p>
+      <label for="steam-link">Link do perfil, da lista de desejos ou da biblioteca</label>
+      <input id="steam-link" type="url" inputmode="url" autocomplete="off" placeholder="Ex.: https://steamcommunity.com/id/teunome/ ou …/wishlist/id/teunome/">
+      <div class="modos">
+        <button type="button" class="desejos" id="btn-desejos">Verificar lista de desejos</button>
+        <button type="button" id="btn-biblioteca">Verificar biblioteca</button>
+      </div>
+      <div class="notice" role="note">
+        <h3>Como funciona, sem promessa falsa</h3>
+        <p><strong>Lista de desejos:</strong> se o teu perfil e a tua lista estiverem <strong>públicos</strong>, a Steam entrega os jogos pela fonte oficial dela, <strong>sem chave e sem senha</strong>. Perfil ou lista privados = a Steam não entrega nada, e aqui ninguém contorna isso.</p>
+        <p><strong>Biblioteca:</strong> a Steam só entrega a biblioteca completa com uma <strong>chave gratuita tua</strong> da Steam Web API (cria em <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700">steamcommunity.com/dev/apikey</a>, logado na tua conta), e os <strong>detalhes dos jogos do perfil precisam estar públicos</strong> nas <a href="https://steamcommunity.com/my/edit/settings" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700">configurações de privacidade</a>. Sem chave, a Steam recusa — testado, ela responde “não autorizado”. <strong>Nunca cola tua senha aqui</strong> (nem em site nenhum): este site não pede senha. A chave, se tu colar no campo abaixo, não é salva neste site nem enviada pra terceiros: ela vai só pra própria Steam, na consulta oficial da tua biblioteca — e, como ela viaja no link da consulta, pode ficar no histórico do teu navegador, então não compartilha esse link com ninguém.</p>
+        <p>Um detalhe técnico honesto: a Steam não deixa outros sites lerem esses dados direto pelo navegador. Então o caminho é em dois passos rápidos: aqui a gente monta o <strong>link oficial da Steam</strong> com os teus jogos, tu abre, copia tudo e cola de volta aqui. Leva menos de um minuto e funciona sem cadastro neste site.</p>
+      </div>
+      <label for="steam-key">Chave da Steam Web API (só pra biblioteca; lista de desejos não precisa)</label>
+      <input id="steam-key" type="password" autocomplete="off" placeholder="Cola tua chave só se for verificar a biblioteca">
+      <div class="status" id="status-steam" role="status"></div>
+      <div class="steps" id="passos-steam" hidden>
+        <h3 id="passos-titulo">Falta um passo</h3>
+        <ol id="passos-lista"></ol>
+        <a class="pedir" id="passos-link" href="#" target="_blank" rel="noopener">Abrir o link oficial da Steam</a>
+        <label for="steam-colado">Cola aqui o que a Steam mostrou</label>
+        <textarea id="steam-colado" placeholder="Cola tudo que apareceu na página da Steam (Ctrl+A, Ctrl+C lá; Ctrl+V aqui)"></textarea>
+        <button type="button" class="primary" id="btn-colado" style="margin-top:14px">Verificar o que colei</button>
+      </div>
+      <div class="bulk" id="steam-bulk"></div>
+      <ul class="games" id="lista-steam" style="margin-top:14px"></ul>
+
+      <h3 style="margin-top:28px">Ou cola os jogos um por linha</h3>
+      <p class="hint">Nome, link da loja ou número do app (appid), um por linha. A conferência usa o catálogo acima; jogo fora dele aparece como “ainda não conferido”, sem chute — com botão pra pedir ele ali mesmo.</p>
       <label for="manual">Teus jogos</label>
       <textarea id="manual" placeholder="Universe for Sale&#10;https://store.steampowered.com/app/620/Portal_2/&#10;1569580"></textarea>
       <button type="button" class="primary" id="btn-manual" style="margin-top:14px">Verificar minha lista</button>
@@ -290,7 +333,7 @@ nav.bottom a:active{color:var(--green)}
   <section id="fonte">
     <div class="card">
       <h2>De onde vêm os dados</h2>
-      <p>O idioma de cada jogo vem da página oficial dele na Steam (campo de idiomas suportados), consultada em 20/12/2026. PT-BR oficial só é marcado quando “Portuguese - Brazil” consta lá — português de Portugal não conta como brasileiro.</p>
+      <p>O idioma de cada jogo vem da página oficial dele na Steam (campo de idiomas suportados), consultada em 20/12/2026. PT-BR oficial só é marcado quando “Portuguese - Brazil” consta lá — português de Portugal não conta como brasileiro. Os jogos da tua lista de desejos ou biblioteca vêm da fonte oficial da Steam (Steam Web API) e são cruzados com esse catálogo aqui no teu navegador; jogo fora do catálogo aparece como “não conferido”, sem chute.</p>
       <p class="hint">Dos 59 jogos conferidos: 46 têm PT-BR oficial, 1 tem tradução de fã conhecida e cadastrada (Universe for Sale) e 12 estão sem PT-BR oficial, incluindo Don’t Starve Together, que só tem português de Portugal. “Sem PT-BR oficial” não afirma que não exista tradução de fã: ela só entra aqui depois de conferida nas fontes de tradução e cadastrada com os créditos. Enquanto não conferida, o jogo fica na enquete — e nem todo jogo permite tradução de fã, como está explicado no aviso da enquete.</p>
     </div>
   </section>
@@ -430,6 +473,14 @@ function itemHTML(jogo, posicao) {
     }
     acoes += '<button type="button" class="fav" data-favoritar="' + jogo.appid + '" aria-pressed="' + fav + '" aria-label="' +
       (fav ? "Remover dos favoritos" : "Adicionar aos favoritos") + '">' + (fav ? "★ Favorito" : "☆ Favoritar") + "</button></div>";
+  } else if (e === "desconhecido") {
+    var tituloPedido = "Pedido de jogo: " + jogo.nome;
+    var corpoPedido = jogo.appid
+      ? "Jogo: " + jogo.nome + "\nSteam: https://store.steampowered.com/app/" + jogo.appid + "/\n\nQuero saber se tem PT-BR oficial ou tradução de fã, e votar se não tiver."
+      : "Jogo: " + jogo.nome + "\n\nQuero saber se tem PT-BR oficial ou tradução de fã, e votar se não tiver.";
+    acoes = '<div class="actions"><a target="_blank" rel="noopener" href="https://github.com/DouglasSVieira/tem-pt-br/issues/new?title=' +
+      encodeURIComponent(tituloPedido) + "&body=" + encodeURIComponent(corpoPedido) +
+      '">Pedir esse jogo</a></div>';
   }
   var selos = '<span class="badge ' + selo[0] + '">' + selo[1] + "</span>";
   var grafico = "";
@@ -625,6 +676,227 @@ document.getElementById("btn-manual").addEventListener("click", function () {
 
 
 
+/* ---- Verificar biblioteca / lista de desejos pelo link ----
+   A lista de desejos pública sai da fonte oficial da Steam sem chave
+   (IWishlistService/GetWishlist). A biblioteca completa exige a chave
+   gratuita do próprio usuário (IPlayerService/GetOwnedGames) e os
+   detalhes dos jogos públicos no perfil; sem chave a Steam responde
+   401. A Steam não manda CORS, então o navegador bloqueia a leitura
+   direta a partir deste site: tentamos ler, e se bloquear, o usuário
+   abre o link oficial montado aqui, copia tudo e cola de volta. */
+var steamCtx = { steamid: null, vanity: null, modo: "desejos" };
+var steamResultados = null;
+function interpretarLinkSteam(texto) {
+  var t = String(texto || "").trim();
+  if (!t) return null;
+  var m = t.match(/profiles\/(\d{17})/) || t.match(/^(\d{17})$/);
+  if (m) return { steamid: m[1], vanity: null };
+  m = t.match(/(?:steamcommunity\.com|store\.steampowered\.com\/(?:wishlist\/)?)id\/([^/?#\s]+)/) ||
+      t.match(/wishlist\/id\/([^/?#\s]+)/);
+  if (m) return { steamid: null, vanity: decodeURIComponent(m[1]) };
+  if (/^[A-Za-z0-9_-]+$/.test(t)) return { steamid: null, vanity: t };
+  return null;
+}
+function urlOficialSteam() {
+  if (steamCtx.modo === "biblioteca") {
+    var chave = document.getElementById("steam-key").value.trim();
+    return "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=" +
+      encodeURIComponent(chave) + "&steamid=" + steamCtx.steamid +
+      "&include_appinfo=1&include_played_free_games=1&format=json";
+  }
+  return "https://api.steampowered.com/IWishlistService/GetWishlist/v1/?steamid=" + steamCtx.steamid;
+}
+function mostrarPassos(titulo, passos, url, textoLink) {
+  document.getElementById("passos-titulo").textContent = titulo;
+  document.getElementById("passos-lista").innerHTML =
+    passos.map(function (p) { return "<li>" + p + "</li>"; }).join("");
+  var a = document.getElementById("passos-link");
+  a.href = url;
+  a.textContent = textoLink;
+  var caixa = document.getElementById("passos-steam");
+  caixa.hidden = false;
+  caixa.scrollIntoView({ block: "nearest" });
+}
+function statusSteam(msg) {
+  document.getElementById("status-steam").textContent = msg;
+}
+function tentarLerSteam(url, aoFalhar) {
+  if (!window.fetch) { aoFalhar(); return; }
+  var controle = window.AbortController ? new AbortController() : null;
+  var relogio = controle ? setTimeout(function () { controle.abort(); }, 8000) : null;
+  fetch(url, controle ? { signal: controle.signal } : {})
+    .then(function (r) {
+      if (relogio) clearTimeout(relogio);
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.text();
+    })
+    .then(function (texto) { processarColadoSteam(texto); })
+    .catch(function () { if (relogio) clearTimeout(relogio); aoFalhar(); });
+}
+function iniciarSteam(modo) {
+  steamCtx.modo = modo;
+  var entrada = document.getElementById("steam-link").value;
+  var id = interpretarLinkSteam(entrada);
+  if (!id) {
+    statusSteam("Cola o link do teu perfil, da lista de desejos ou da biblioteca da Steam — ou só o nome do perfil (o que vem depois de /id/ no link).");
+    return;
+  }
+  if (id.steamid) steamCtx.steamid = id.steamid;
+  if (id.vanity && id.vanity !== steamCtx.vanity) { steamCtx.vanity = id.vanity; steamCtx.steamid = null; }
+  var rotulo = modo === "biblioteca" ? "biblioteca" : "lista de desejos";
+  if (!steamCtx.steamid) {
+    /* Link com nome personalizado (/id/nome): a Steam só entrega os
+       jogos pelo número do perfil (steamID64). */
+    var urlXml = "https://steamcommunity.com/id/" + encodeURIComponent(steamCtx.vanity) + "/?xml=1";
+    statusSteam("Achei o nome do perfil (“" + steamCtx.vanity + "”). Agora preciso do número dele pra pedir a " + rotulo + " pra Steam…");
+    tentarLerSteam(urlXml, function () {
+      statusSteam("A Steam não deixou este site ler direto pelo navegador (bloqueio dela, não erro teu). Faz o passo abaixo que funciona:");
+      mostrarPassos("Passo 1 de 2: pegar o número do teu perfil", [
+        "Toca no botão abaixo: abre uma página oficial da Steam com os dados públicos do perfil <strong>" + escapar(steamCtx.vanity) + "</strong>.",
+        "Naquela página, seleciona tudo e copia (<strong>Ctrl+A</strong>, depois <strong>Ctrl+C</strong>; no celular, pressiona e segura, “Selecionar tudo”, “Copiar”).",
+        "Volta aqui, cola na caixa abaixo e toca em <strong>“Verificar o que colei”</strong>. Aí eu monto o link da tua " + rotulo + "."
+      ], urlXml, "Abrir dados públicos do perfil na Steam");
+    });
+    return;
+  }
+  if (modo === "biblioteca" && !document.getElementById("steam-key").value.trim()) {
+    statusSteam("Pra biblioteca completa a Steam exige tua chave gratuita da Steam Web API — sem chave ela recusa (responde “não autorizado”). Cria a tua em steamcommunity.com/dev/apikey, cola no campo da chave aqui em cima e toca de novo em “Verificar biblioteca”. A chave não é salva neste site e vai só pra Steam, na consulta oficial. A lista de desejos não precisa de chave.");
+    document.getElementById("steam-key").focus();
+    return;
+  }
+  var url = urlOficialSteam();
+  statusSteam("Pedindo tua " + rotulo + " pra Steam…");
+  tentarLerSteam(url, function () {
+    statusSteam("A Steam não deixou este site ler direto pelo navegador (bloqueio dela, não erro teu). Faz o passo abaixo que funciona:");
+    mostrarPassos("Abrir tua " + rotulo + " na fonte oficial da Steam", [
+      "Toca no botão abaixo: abre a página oficial da Steam com os jogos da tua " + rotulo + (modo === "biblioteca" ? " (é o link com a tua chave, montado só aqui no teu navegador)" : "") + ".",
+      "Naquela página, seleciona tudo e copia (<strong>Ctrl+A</strong>, depois <strong>Ctrl+C</strong>; no celular, pressiona e segura, “Selecionar tudo”, “Copiar”). Vai aparecer um textão cheio de números — é assim mesmo.",
+      "Volta aqui, cola na caixa abaixo e toca em <strong>“Verificar o que colei”</strong>."
+    ], url, "Abrir minha " + rotulo + " na Steam");
+  });
+}
+function extrairJogosSteam(texto) {
+  var t = String(texto || "").trim();
+  if (!t) return null;
+  var dados = null;
+  try { dados = JSON.parse(t); } catch (err) { dados = null; }
+  if (dados) {
+    var lista = null;
+    if (dados.response && Array.isArray(dados.response.items)) lista = dados.response.items;
+    else if (dados.response && Array.isArray(dados.response.games)) lista = dados.response.games;
+    else if (Array.isArray(dados)) lista = dados;
+    else if (dados && typeof dados === "object") {
+      /* Formato antigo da página da lista de desejos: {appid: {name}} */
+      var chaves = Object.keys(dados).filter(function (k) { return /^\d+$/.test(k); });
+      if (chaves.length) lista = chaves.map(function (k) {
+        return { appid: Number(k), name: dados[k] && dados[k].name };
+      });
+    }
+    if (lista) {
+      return lista.filter(function (j) { return j && j.appid; })
+        .map(function (j) { return { appid: Number(j.appid), nome: j.name || null }; });
+    }
+    return [];
+  }
+  return null;
+}
+function processarColadoSteam(texto) {
+  var t = String(texto || "");
+  var m = t.match(/<steamID64>(\d{17})<\/steamID64>/);
+  if (m) {
+    steamCtx.steamid = m[1];
+    document.getElementById("passos-steam").hidden = true;
+    statusSteam("Número do perfil achado. Agora vou pedir tua " +
+      (steamCtx.modo === "biblioteca" ? "biblioteca" : "lista de desejos") + " pra Steam…");
+    iniciarSteam(steamCtx.modo);
+    return;
+  }
+  var jogos = extrairJogosSteam(t);
+  if (jogos === null) {
+    /* Não é o retorno da Steam: tenta como lista colada, um por linha. */
+    var linhas = t.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!linhas.length) {
+      statusSteam("Cola na caixa o que a página oficial da Steam mostrou — ou cola os jogos um por linha na caixa de baixo.");
+      return;
+    }
+    document.getElementById("manual").value = linhas.join("\n");
+    document.getElementById("btn-manual").click();
+    statusSteam("Isso não parecia o retorno da Steam, então conferi como lista colada, logo abaixo.");
+    return;
+  }
+  if (!jogos.length) {
+    statusSteam("A Steam respondeu, mas sem nenhum jogo. Isso acontece quando o perfil, a lista de desejos ou os detalhes dos jogos estão privados, ou a lista está vazia. Deixa o perfil e a lista de desejos públicos (e, pra biblioteca, os detalhes dos jogos públicos) nas configurações de privacidade da Steam e tenta de novo. Nada foi inventado aqui.");
+    return;
+  }
+  document.getElementById("passos-steam").hidden = true;
+  var vistos = {}, resultados = [];
+  jogos.forEach(function (j) {
+    if (vistos[j.appid]) return;
+    vistos[j.appid] = true;
+    var doCatalogo = CATALOGO.filter(function (c) { return c.appid === j.appid; })[0];
+    resultados.push(doCatalogo || { appid: j.appid, nome: j.nome || ("App " + j.appid),
+      estado: "desconhecido",
+      detalhe: "Ainda não está no catálogo conferido daqui — não dá pra afirmar se tem PT-BR. Pede esse jogo que ele entra na fila de conferência." });
+  });
+  steamResultados = resultados;
+  renderizarSteam();
+}
+function renderizarSteam() {
+  if (!steamResultados) return;
+  var ordem = { sem: 0, bloqueado: 1, fan: 2, com: 3, desconhecido: 4 };
+  var ordenados = steamResultados.slice().sort(function (a, b) {
+    return ordem[a.estado || estadoDe(a)] - ordem[b.estado || estadoDe(b)] ||
+      a.nome.localeCompare(b.nome);
+  });
+  var conta = function (e) {
+    return ordenados.filter(function (j) { return (j.estado || estadoDe(j)) === e; }).length;
+  };
+  var rotulo = steamCtx.modo === "biblioteca" ? "biblioteca" : "lista de desejos";
+  statusSteam("Tua " + rotulo + " tem " + ordenados.length + " jogo(s): " +
+    conta("sem") + " sem PT-BR oficial (destacados primeiro, vota ali mesmo), " +
+    conta("fan") + " com tradução de fã conferida, " + conta("com") + " com PT-BR oficial" +
+    (conta("bloqueado") ? ", " + conta("bloqueado") + " que não poderá(ão) ser traduzido(s)" : "") +
+    " e " + conta("desconhecido") + " ainda não conferido(s) no catálogo daqui.");
+  var semVoto = ordenados.filter(function (j) {
+    return (j.estado || estadoDe(j)) === "sem" && votos.indexOf(j.appid) === -1;
+  });
+  var desconhecidos = ordenados.filter(function (j) { return (j.estado || estadoDe(j)) === "desconhecido"; });
+  var bulk = "";
+  if (semVoto.length) {
+    bulk += '<button type="button" id="btn-votar-todos">Votar em todos os ' + semVoto.length +
+      " sem PT-BR oficial da minha lista</button>";
+  }
+  if (desconhecidos.length) {
+    var lote = desconhecidos.slice(0, 100);
+    var corpo = "Quero que estes jogos da minha " + rotulo + " entrem na fila de conferência do Tem PT-BR? (se tem PT-BR oficial ou tradução de fã):\n\n" +
+      lote.map(function (j) {
+        return "- " + j.nome + " — https://store.steampowered.com/app/" + j.appid + "/";
+      }).join("\n") +
+      (desconhecidos.length > lote.length
+        ? "\n\n(e mais " + (desconhecidos.length - lote.length) + " jogos que não couberam neste pedido)"
+        : "");
+    bulk += '<a target="_blank" rel="noopener" href="https://github.com/DouglasSVieira/tem-pt-br/issues/new?title=' +
+      encodeURIComponent("Pedido de jogos da minha " + rotulo + " (" + desconhecidos.length + " jogos)") +
+      "&body=" + encodeURIComponent(corpo) + '">Pedir os ' + desconhecidos.length +
+      " não conferidos de uma vez</a>";
+  }
+  document.getElementById("steam-bulk").innerHTML = bulk;
+  var btnTodos = document.getElementById("btn-votar-todos");
+  if (btnTodos) btnTodos.addEventListener("click", function () {
+    semVoto.forEach(function (j) { if (votos.indexOf(j.appid) === -1) votos.push(j.appid); });
+    salvar("tem-pt-br:votos", votos);
+    renderizar();
+    renderizarSteam();
+  });
+  document.getElementById("lista-steam").innerHTML =
+    ordenados.map(function (j) { return itemHTML(j); }).join("");
+}
+document.getElementById("btn-desejos").addEventListener("click", function () { iniciarSteam("desejos"); });
+document.getElementById("btn-biblioteca").addEventListener("click", function () { iniciarSteam("biblioteca"); });
+document.getElementById("btn-colado").addEventListener("click", function () {
+  processarColadoSteam(document.getElementById("steam-colado").value);
+});
+
 /* Votar e favoritar funcionam em qualquer lista da página. */
 document.addEventListener("click", function (ev) {
   var alvo = ev.target.closest ? ev.target.closest("[data-votar],[data-favoritar]") : null;
@@ -643,6 +915,7 @@ document.addEventListener("click", function (ev) {
     salvar("tem-pt-br:favoritos", favoritos);
   }
   renderizar();
+  renderizarSteam();
   var manual = document.getElementById("lista-manual");
   if (manual.children.length) document.getElementById("btn-manual").click();
 });
