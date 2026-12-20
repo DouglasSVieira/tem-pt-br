@@ -19,18 +19,19 @@ body{margin:0;background:var(--bg);color:var(--text);
   font-size:18px;line-height:1.55;
   padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));}
 main{max-width:880px;margin:0 auto;padding:20px 16px 8px}
-h1{font-size:clamp(2.4rem,11vw,4.2rem);line-height:1.02;margin:10px 0 10px;letter-spacing:-.02em}
+h1{font-size:clamp(2rem,9vw,3.4rem);line-height:1.02;margin:4px 0 8px;letter-spacing:-.02em}
 h1 .pt{color:var(--green)}
 h2{font-size:1.55rem;line-height:1.2;margin:0 0 8px}
 h3{font-size:1.15rem;margin:0 0 4px}
 p{margin:0 0 12px}
-.sub{font-size:1.18rem;color:var(--muted);max-width:34em}
+.sub{font-size:1.05rem;color:var(--muted);max-width:36em;margin-bottom:0}
 .sub strong{color:var(--text)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 .chip{border:1px solid var(--line);background:var(--panel2);border-radius:999px;
   padding:8px 14px;font-size:.95rem;color:var(--muted)}
 .chip b{color:var(--text)}
-section{margin-top:34px;scroll-margin-top:16px}
+section{margin-top:26px;scroll-margin-top:16px}
+section#buscar{margin-top:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px 16px}
 .hint{color:var(--muted);font-size:.98rem}
 label{display:block;font-weight:700;margin:14px 0 8px}
@@ -61,19 +62,11 @@ ul.games li{background:var(--panel2);border:1px solid var(--line);border-radius:
 .badge{flex:none;font-size:.8rem;font-weight:900;border-radius:999px;padding:5px 10px;letter-spacing:.02em}
 .badge.ok{background:#0d3320;color:var(--green)} .badge.fan{background:#3a2a05;color:var(--amber)}
 .badge.no{background:#3a1114;color:var(--red)} .badge.unk{background:#22304a;color:var(--muted)}
+.badge.blocked{background:#2b1626;color:#f0a6c8;border:1px solid #6e2b4d}
 .detail{color:var(--muted);font-size:.95rem;margin-top:6px}
 .detail a{color:var(--blue);font-weight:700;padding:6px 0;display:inline-block}
 .status{border-radius:14px;padding:14px 16px;margin-top:14px;background:#0d2a3d;border:1px solid #155e83}
 .status:empty{display:none}
-ol.steps{list-style:none;counter-reset:passo;margin:0;padding:0;display:grid;gap:12px}
-ol.steps li{counter-increment:passo;background:var(--panel2);border:1px solid var(--line);
-  border-radius:14px;padding:16px 16px 6px 64px;position:relative}
-ol.steps li::before{content:counter(passo);position:absolute;left:16px;top:16px;
-  width:34px;height:34px;border-radius:50%;background:var(--blue);color:#04263a;
-  font-weight:900;display:grid;place-items:center}
-.cost{display:inline-block;background:#0d3320;color:var(--green);font-weight:900;
-  border-radius:999px;padding:2px 10px;font-size:.85rem;margin-left:6px;vertical-align:middle}
-.copybox{background:#0a1424;border:1px dashed var(--line);border-radius:14px;padding:16px;white-space:pre-wrap;font-size:1rem}
 footer{color:var(--muted);font-size:.95rem;margin:38px 0 10px}
 footer a{color:var(--blue);padding:6px 0;display:inline-block}
 .notice{background:#2a1e05;border:2px solid #8a6410;border-radius:14px;padding:16px;margin:14px 0}
@@ -115,11 +108,58 @@ button.fav[aria-pressed=true]{background:#3a2a05;border-color:var(--amber);color
 .rank-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
 @media(max-width:480px){.rank-summary{grid-template-columns:1fr 1fr 1fr;gap:6px}
   .rank-summary .counter span{font-size:1.35rem}}
+.reason{display:inline-block;font-weight:900;font-size:.85rem;border-radius:999px;padding:5px 11px;line-height:1.3}
+.legend.reasons li{flex-direction:column;gap:6px}
+.legend.reasons .reason{align-self:flex-start}
+@media(min-width:720px){
+  .legend.reasons li{flex-direction:row;align-items:center}
+  .legend.reasons .reason{flex:0 0 300px;text-align:center}
+}
+.reason.dev{background:#3a1114;color:var(--red)}
+.reason.oficial{background:#0d2a3d;color:var(--blue)}
+.reason.cripto{background:#3a2a05;color:var(--amber)}
+.reason.tentei{background:#22304a;color:var(--muted)}
+table.blocked{width:100%;border-collapse:collapse;margin-top:14px}
+table.blocked th{text-align:left;color:var(--muted);font-size:.85rem;letter-spacing:.04em;
+  text-transform:uppercase;padding:10px 12px;border-bottom:2px solid var(--line)}
+table.blocked td{padding:14px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.blocked td.game{font-weight:800;font-size:1.05rem;line-height:1.3}
+table.blocked td.game a{color:var(--text);text-decoration:none}
+table.blocked td.game small{display:block;color:var(--muted);font-weight:600;font-size:.85rem;margin-top:4px}
+table.blocked td.why{color:var(--muted)}
+table.blocked td.why strong{color:var(--text)}
+table.blocked tr.empty td{color:var(--muted);text-align:center;padding:22px 12px}
+@media(max-width:719px){
+  table.blocked thead{display:none}
+  table.blocked,table.blocked tbody,table.blocked tr,table.blocked td{display:block;width:100%}
+  table.blocked tr{background:var(--panel2);border:1px solid var(--line);border-radius:14px;
+    padding:6px 14px 12px;margin-bottom:10px}
+  table.blocked td{border-bottom:none;padding:8px 0 0}
+  table.blocked td::before{content:attr(data-label);display:block;color:var(--muted);
+    font-size:.78rem;font-weight:900;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+  table.blocked td.game{font-size:1.15rem}
+  table.blocked td.game::before{display:none}
+  table.blocked tr.empty{padding:6px 14px}
+  table.blocked tr.empty td{padding:14px 0}
+  table.blocked tr.empty td::before{display:none}
+}
+.pedir{display:block;text-align:center;background:var(--blue);border:2px solid var(--blue);
+  color:#04263a;font-weight:900;text-decoration:none;border-radius:14px;
+  min-height:56px;padding:14px 18px;font-size:1.05rem;margin-top:14px}
+.pedir:active{transform:translateY(1px)}
+ul.games.compact{gap:8px}
+ul.games.compact li{padding:12px 14px}
+ul.games.compact .detail{display:none}
+ul.games.compact .chart{margin-top:8px}
+ul.games.compact .bar-track{height:18px}
+ul.games.compact .actions{margin-top:8px}
+ul.games.compact .actions button{min-height:50px}
+.empty-actions{margin-top:10px}
 nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:10;background:rgba(10,17,31,.97);
-  border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);
+  border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 nav.bottom a{color:var(--text);text-decoration:none;font-weight:800;text-align:center;
-  padding:16px 2px;min-height:56px;font-size:.95rem}
+  padding:16px 1px;min-height:56px;font-size:.88rem}
 nav.bottom a:active{color:var(--green)}
 @media(min-width:720px){
   main{padding:36px 24px 8px}
@@ -136,19 +176,18 @@ nav.bottom a:active{color:var(--green)}
 <main>
   <header>
     <h1>Tem <span class="pt">PT-BR</span>?</h1>
-    <p class="sub">Descubra quais jogos da Steam têm <strong>português brasileiro oficial</strong>, quais estão <strong>sem PT-BR oficial</strong> — e quais já ganharam <strong>tradução de fã</strong> conferida. Sem PT-BR oficial não quer dizer que não exista tradução de fã: isso só é afirmado depois de conferir.</p>
+    <p class="sub">Quais jogos da Steam têm <strong>PT-BR oficial</strong>, quais estão <strong>sem PT-BR oficial</strong> e quais já têm <strong>tradução de fã</strong> conferida. Busca o teu jogo:</p>
     <div class="chips">
       <span class="chip"><b>59 jogos</b> conferidos na Steam</span>
       <span class="chip">Consulta em <b>20/12/2026</b></span>
-      <span class="chip">Custo: <b>R$ 0</b> — sem assinatura</span>
-      <span class="chip">Feito pra testar <b>no celular</b></span>
+      <span class="chip">Grátis, <b>sem cadastro</b></span>
     </div>
   </header>
 
-  <section id="testar">
+  <section id="buscar">
     <div class="card">
-      <h2>Testar agora</h2>
-      <p class="hint">Busca um jogo do catálogo já conferido, ou filtra pra ver só quem está sem PT-BR oficial. Toca no nome pra abrir a página dele na Steam, toca em ★ pra favoritar e, nos jogos sem PT-BR oficial, vota em “Queremos essa tradução”.</p>
+      <h2>Buscar um jogo</h2>
+      <p class="hint">Toca no nome pra abrir na Steam, em ★ pra favoritar e, nos jogos sem PT-BR oficial, vota em “Queremos essa tradução”. Não achou o teu jogo? Pede ele logo abaixo da lista.</p>
       <label for="busca">Nome do jogo</label>
       <input id="busca" type="search" placeholder="Ex.: Persona 5, Blue Prince, Portal 2…" autocomplete="off">
       <div class="quick" aria-label="Buscas rápidas">
@@ -170,20 +209,22 @@ nav.bottom a:active{color:var(--green)}
         <div class="counter no"><span id="c-no">0</span><small>sem PT-BR oficial</small></div>
       </div>
       <ul class="games" id="lista"></ul>
+      <a class="pedir" href="https://github.com/DouglasSVieira/tem-pt-br/issues/new?title=Pedido%20de%20jogo%3A%20" target="_blank" rel="noopener">Pedir um jogo que não está na lista</a>
+      <p class="hint" style="margin-top:10px">O pedido abre no GitHub do projeto: escreve o nome do jogo (e o link da Steam, se tiver) que ele entra na fila de conferência. Conhece uma tradução de fã que falta aqui? Manda pelo mesmo lugar, com os créditos de quem traduziu.</p>
     </div>
   </section>
 
   <section id="enquete">
     <div class="card">
       <h2>Enquete: queremos essa tradução</h2>
-      <p class="hint">Estes são os jogos do catálogo que estão <strong>sem PT-BR oficial</strong> e ainda não têm tradução de fã conferida e cadastrada aqui. Vota nos que tu mais quer em português: a ordem dos mais votados é o que orienta a escolha dos próximos projetos, um de cada vez. O ranking mostra <strong>só os 10 mais votados</strong> — com biblioteca de 200 e poucos jogos, mostrar 100 no gráfico viraria 100 projetos na fila, e a ideia é o contrário: focar em poucos, entregar um bom trabalho no menor tempo possível e aprender com cada um.</p>
+      <p class="hint">Estes são os jogos do catálogo que estão <strong>sem PT-BR oficial</strong> e ainda não têm tradução de fã conferida e cadastrada aqui. Vota nos que tu mais quer em português: a ordem dos mais votados é o que orienta a escolha dos próximos projetos, um de cada vez. O ranking mostra <strong>só os 10 mais votados</strong>: foco em poucos projetos, um de cada vez, bem feitos e no menor tempo possível — não uma fila de 100 projetos impossíveis de terminar.</p>
       <div class="notice" role="note">
         <h3>Antes de votar, lê isso com calma</h3>
         <p><strong>Votar é mostrar interesse, não é promessa de tradução.</strong> Nem todo jogo permite tradução de fã: alguns travam nos arquivos — o texto e as imagens ficam protegidos ou inacessíveis — e nesses casos só a tradução oficial da desenvolvedora resolve. Isso já aconteceu comigo: travei num jogo por causa das imagens e só consegui depois de muito estudo. Pode acontecer de eu tentar e não conseguir.</p>
-        <p>Se isso acontecer, eu aviso aqui com sinceridade, estudo mais um pouco e, se fizer sentido, tento entrar em contato com a desenvolvedora. <strong>Nada disso é garantido, e nenhum prazo é prometido.</strong> Prefiro ser sincero agora a criar uma expectativa e não entregar do jeito combinado — e a não me encher de tarefas que talvez nem dê pra concluir.</p>
+        <p>Se isso acontecer, eu aviso aqui com sinceridade, estudo mais um pouco e, se fizer sentido, tento entrar em contato com a desenvolvedora. <strong>Nada disso é garantido, e nenhum prazo é prometido.</strong> Prefiro ser sincero agora a criar uma expectativa e não entregar do jeito combinado — e a não me encher de tarefas que talvez nem dê pra concluir. E quando um jogo não puder ser traduzido, ele sai da enquete e entra na <a href="#nao-traduziveis" style="color:var(--blue);font-weight:700">tabela de jogos que não poderão ser traduzidos</a>, com o motivo explicado, pra ninguém ficar votando e esperando à toa.</p>
       </div>
       <h3 style="margin-top:18px">Ranking: os 10 mais votados</h3>
-      <p class="hint">O gráfico mostra <strong>só os 10 jogos mais votados</strong>, com a <strong>porcentagem de aprovação</strong> de cada um: de cada 100 pessoas que votaram, quantas escolheram aquele jogo. É assim que dá pra ter uma noção de quais projetos vêm primeiro, sem o gráfico crescer até virar uma fila de 100 projetos impossíveis de terminar. Os outros jogos continuam na enquete e recebendo votos na lista acima — quando um deles passa alguém do top 10, ele entra no gráfico. O foco é um projeto de cada vez, bem feito e no menor tempo possível. E vale o aviso aí de cima: porcentagem alta não é promessa, porque nem todo jogo permite tradução de fã.</p>
+      <p class="hint">O gráfico mostra <strong>só os 10 jogos mais votados</strong>, com a <strong>porcentagem de aprovação</strong> de cada um: de cada 100 pessoas que votaram, quantas escolheram aquele jogo. Os outros jogos continuam na enquete e recebendo votos na lista acima — quando um deles passa alguém do top 10, ele entra no gráfico. E vale o aviso aí de cima: porcentagem alta não é promessa, porque nem todo jogo permite tradução de fã.</p>
       <ul class="legend">
         <li><span class="dot green"></span><span><strong>Projeto iniciado</strong> — passou bem na votação, eu aprovei e já comecei a traduzir. Esse selo só aparece quando eu marco, não é automático.</span></li>
         <li><span class="dot blue"></span><span><strong>Possivelmente o próximo</strong> — votação alta (tipo 80–90%) e é o candidato a entrar assim que o projeto atual terminar.</span></li>
@@ -191,11 +232,34 @@ nav.bottom a:active{color:var(--green)}
         <li><span class="dot grey"></span><span><strong>Abaixo de 60%</strong> — por enquanto só a porcentagem, esperando mais votos pra subir na fila.</span></li>
       </ul>
       <div class="rank-summary" id="ranking-resumo"></div>
-      <p class="hint">Nesta prévia, teu voto fica salvo neste navegador, então o gráfico conta só este aparelho: jogo que tu votar fica com 100%, sobe pro top 10 e o resto fica com 0%, só pra tu ver o gráfico funcionando. Quando o site for publicado, os votos de todo mundo somam e a porcentagem vira a de verdade. Toca de novo no botão pra retirar o voto.</p>
-      <ul class="games" id="ranking"></ul>
+      <p class="hint"><strong>A contagem pública dos votos entra na abertura do site</strong> — até lá, teu voto fica registrado neste navegador e nenhum número é inventado aqui: as barras ficam aguardando a contagem de todo mundo. Quando ela abrir, a porcentagem de cada jogo passa a somar os votos de todas as pessoas. Toca de novo no botão pra retirar o voto.</p>
+      <ul class="games compact" id="ranking"></ul>
       <p class="hint" id="ranking-nota" style="margin-top:12px"></p>
     </div>
   </section>
+
+  <section id="nao-traduziveis">
+    <div class="card">
+      <h2>Jogos que não poderão ser traduzidos — e o motivo</h2>
+      <p class="hint">Transparência total: quando eu tentar traduzir um jogo e não conseguir, ele <strong>sai da enquete</strong> (não adianta continuar votando e esperando) e entra nesta tabela, com o <strong>motivo informado por mim</strong>. Assim todo mundo sabe por que aquele jogo não saiu, em vez de ficar no escuro.</p>
+      <p class="hint"><strong>Estar aqui não quer dizer que o jogo está perdido pra sempre.</strong> Tem jogo que hoje eu realmente não consigo traduzir de jeito nenhum — mas nada que estudo não possa resolver um dia, ou uma ferramenta nova que apareça. Só que a demanda é muita, então não prometo prazo pra voltar num jogo travado: meu foco é nas traduções em si, entregando um projeto de cada vez, e não travar meses num jogo só enquanto os outros esperam. Se um dia eu conseguir destravar algum daqui, ele sai da tabela e volta pra fila — e eu aviso.</p>
+      <ul class="legend reasons">
+        <li><span class="reason dev">Desenvolvedora não autorizou</span><span>A desenvolvedora entrou em contato comigo e pediu pra eu não traduzir. Eu respeito a decisão dela e paro por aí.</span></li>
+        <li><span class="reason oficial">Versão oficial a caminho</span><span>A desenvolvedora anunciou que vai lançar o PT-BR oficial mais pra frente. Nesse caso o certo é esperar a versão oficial, que vem melhor e sem risco.</span></li>
+        <li><span class="reason cripto">Arquivo compilado / criptografado</span><span>O texto do jogo fica num arquivo compilado ou criptografado e não existe ferramenta pra abrir (descriptografar) ele. Tentei e não consegui — por enquanto.</span></li>
+        <li><span class="reason tentei">Tentei e não consegui (ainda)</span><span>Outro travamento qualquer: tentei, estudei e ainda não deu. Pode voltar se eu aprender o que falta ou surgir uma ferramenta nova.</span></li>
+      </ul>
+      <div class="rank-summary" id="bloqueados-resumo"></div>
+      <table class="blocked">
+        <thead>
+          <tr><th scope="col">Jogo</th><th scope="col">Motivo</th><th scope="col">Explicação</th><th scope="col">Situação</th></tr>
+        </thead>
+        <tbody id="lista-bloqueados"></tbody>
+      </table>
+      <p class="hint" style="margin-top:12px">Achou que um jogo daqui devia voltar pra enquete, ou conhece uma ferramenta que abre o arquivo dele? Me manda a dica — se der pra destravar, eu tento de novo quando chegar a vez dele, sem promessa de prazo.</p>
+    </div>
+  </section>
+
 
   <section id="favoritos">
     <div class="card">
@@ -211,47 +275,17 @@ nav.bottom a:active{color:var(--green)}
   <section id="minha-lista">
     <div class="card">
       <h2>Verificar minha lista</h2>
-      <p class="hint">Cola um jogo por linha: nome, link da loja ou número do app (appid). Nesta versão de teste, a conferência usa o catálogo acima; jogo fora dele aparece como “ainda não conferido”, sem chute.</p>
+      <p class="hint">Cola um jogo por linha: nome, link da loja ou número do app (appid). A conferência usa o catálogo acima; jogo fora dele aparece como “ainda não conferido”, sem chute — e pode ser pedido pelo botão “Pedir um jogo”.</p>
       <label for="manual">Teus jogos</label>
       <textarea id="manual" placeholder="Universe for Sale&#10;https://store.steampowered.com/app/620/Portal_2/&#10;1569580"></textarea>
       <button type="button" class="primary" id="btn-manual" style="margin-top:14px">Verificar minha lista</button>
       <button type="button" class="ghost" id="btn-exemplo">Preencher com exemplo</button>
       <div class="status" id="status-manual" role="status"></div>
       <ul class="games" id="lista-manual" style="margin-top:14px"></ul>
-      <p class="hint" style="margin-top:16px"><strong>E a biblioteca inteira?</strong> A Steam só libera a lista completa com uma chave gratuita do próprio usuário. Isso já está na versão local do projeto e entra na versão publicada — aqui no celular, o teste é pelo catálogo e pela lista colada, sem instalar nada.</p>
     </div>
   </section>
 
-  <section id="plano">
-    <h2>Por partes, sem gastar nada</h2>
-    <p class="sub" style="font-size:1.05rem">Nada de assinar serviço sem retorno. Cada passo abaixo é gratuito, e o projeto vale como portfólio mesmo se a doação demorar.</p>
-    <ol class="steps">
-      <li><h3>Testar aqui no celular <span class="cost">R$ 0</span></h3>
-        <p>Busca, filtro, enquete com o aviso sincero, favoritos e lista colada funcionando na tela do telefone, no trabalho mesmo. Se a ideia não convencer aqui, não publica.</p></li>
-      <li><h3>GitHub + site no GitHub Pages <span class="cost">R$ 0</span></h3>
-        <p>Repositório público vira o terceiro destaque do perfil, ao lado de Universe for Sale e UniChat. O Pages hospeda o site de graça, sem domínio pago.</p></li>
-      <li><h3>Reativar o Discord parado <span class="cost">R$ 0</span></h3>
-        <p>Dois canais bastam pra começar: <strong>pedidos</strong> (“qual jogo você quer em PT-BR?”) e <strong>traduções novas</strong>, com o link da ferramenta fixado. O scanner traz a pessoa; o Discord faz ela voltar.</p></li>
-      <li><h3>Divulgar onde já tem gente <span class="cost">R$ 0</span></h3>
-        <p>Fórum da Steam só nos jogos em que a tradução ajuda de verdade (um tópico por jogo, sem spam), comunidades de tradução de fãs pedindo entradas pra lista, e um vídeo curto mostrando “minha biblioteca tem X jogos sem PT-BR oficial — vota nos que tu quer traduzidos”.</p></li>
-    </ol>
-  </section>
 
-  <section id="divulgar">
-    <div class="card">
-      <h2>Texto pronto pra divulgar</h2>
-      <p class="hint">Quando o site estiver publicado, troca o trecho entre colchetes pelo link e cola no Discord ou no fórum da Steam.</p>
-      <div class="copybox" id="texto-divulgacao">Fala, pessoal! Criei o Tem PT-BR?, uma ferramenta gratuita que mostra quais jogos da Steam têm português brasileiro oficial, quais estão sem PT-BR oficial e quais já ganharam tradução de fã conferida.
-
-É só buscar o jogo aqui: [link do site]
-
-Teu jogo favorito está sem PT-BR oficial? Vota nele na enquete “Queremos essa tradução”. No ranking dá pra ver os 10 jogos mais votados, com a porcentagem de aprovação de cada um: quem passa de 60% entra na fila de prioridade, e quando um projeto começa ele ganha o selo “Projeto iniciado”. O gráfico fica só no top 10 de propósito: foco em poucos projetos, um de cada vez, bem feitos e no menor tempo possível — os outros jogos continuam recebendo votos e entram no gráfico quando sobem. Só um aviso sincero: votar é mostrar interesse, não é promessa — nem todo jogo permite tradução de fã, alguns travam nos arquivos e só a desenvolvedora resolve. Se eu tentar e não conseguir, aviso com sinceridade. Nada é garantido, mas a ordem dos mais votados orienta meus próximos projetos.
-
-Conhece alguma tradução de fã que ainda não está na lista? Me manda que eu adiciono, com os créditos de quem traduziu.</div>
-      <button type="button" class="primary" id="btn-copiar" style="margin-top:14px">Copiar texto</button>
-      <div class="status" id="status-copiar" role="status"></div>
-    </div>
-  </section>
 
   <section id="fonte">
     <div class="card">
@@ -267,12 +301,14 @@ Conhece alguma tradução de fã que ainda não está na lista? Me manda que eu 
       <a href="https://github.com/DouglasSVieira/UniChat" target="_blank" rel="noopener">UniChat</a>
     </p>
     <p>Projeto de fã, gratuito e sem cadastro, sem ligação com a Valve. Steam é marca da Valve Corporation.</p>
+    <p>Pedido de jogo, tradução de fã pra cadastrar ou correção: <a href="https://github.com/DouglasSVieira/tem-pt-br/issues" target="_blank" rel="noopener">contato pelo GitHub do projeto</a>.</p>
   </footer>
 </main>
 
 <nav class="bottom" aria-label="Atalhos">
-  <a href="#testar">Testar</a>
+  <a href="#buscar">Buscar</a>
   <a href="#enquete">Enquete</a>
+  <a href="#nao-traduziveis">Não dá</a>
   <a href="#favoritos">Favoritos</a>
   <a href="#minha-lista">Minha lista</a>
 </nav>
@@ -284,6 +320,33 @@ var TRADUCOES_FA = {
   "1627840": { autor: "Douglas S. Vieira",
     link: "https://github.com/DouglasSVieira/Universe-for-Sale-PTBR-Translation" }
 };
+/* Jogos que não poderão ser traduzidos, com o motivo informado pelo
+   Douglas. Jogo que entra aqui sai da enquete, do ranking e da
+   enquete e do ranking automaticamente, e ganha o selo na lista.
+   Motivos: "dev" (desenvolvedora não autorizou), "oficial" (versão
+   oficial a caminho), "cripto" (arquivo compilado/criptografado, sem
+   ferramenta pra abrir) e "tentei" (tentei e não consegui ainda).
+   Situações: "pausado" (pode voltar com estudo/ferramenta nova),
+   "aguardando" (esperando a versão oficial) e "encerrado" (sem jeito
+   por enquanto).
+   Ex.: var NAO_TRADUZIVEIS = { "1569580": { motivo: "cripto",
+     situacao: "pausado", data: "20/12/2026",
+     explicacao: "O texto fica num arquivo criptografado e não achei ferramenta pra abrir." } }; */
+var NAO_TRADUZIVEIS = {};
+var MOTIVOS = {
+  dev: ["dev", "Desenvolvedora não autorizou"],
+  oficial: ["oficial", "Versão oficial a caminho"],
+  cripto: ["cripto", "Arquivo compilado / criptografado"],
+  tentei: ["tentei", "Tentei e não consegui (ainda)"]
+};
+var SITUACOES = {
+  pausado: "Pausado — pode voltar com estudo ou ferramenta nova, sem prazo prometido",
+  aguardando: "Aguardando a versão oficial da desenvolvedora",
+  encerrado: "Encerrado — não consegui de jeito nenhum com o que existe hoje"
+};
+function bloqueioDe(jogo) {
+  return NAO_TRADUZIVEIS[String(jogo.appid)] || null;
+}
 var filtroAtual = "todos";
 /* Status que o Douglas marca na mão quando aprova um projeto do ranking:
    "iniciado" = projeto iniciado, "proximo" = possivelmente o próximo.
@@ -297,18 +360,25 @@ var STATUS_PROJETO = {
 function statusDoProjeto(jogo, pct) {
   var manual = PROJETOS[String(jogo.appid)];
   if (manual && STATUS_PROJETO[manual]) return manual;
-  if (pct >= 60) return "prioridade";
+  if (pct !== null && pct >= 60) return "prioridade";
   return null;
 }
 
 function estadoDe(jogo) {
   if (jogo.ptbr) return "com";
   if (TRADUCOES_FA[String(jogo.appid)]) return "fan";
+  if (bloqueioDe(jogo)) return "bloqueado";
   return "sem";
 }
 function detalheDe(jogo) {
   var e = estadoDe(jogo);
   if (e === "com") return "Português brasileiro oficial na Steam.";
+  if (e === "bloqueado") {
+    var b = bloqueioDe(jogo);
+    var motivo = (MOTIVOS[b.motivo] || MOTIVOS.tentei)[1];
+    return "Não poderá ser traduzido: " + motivo.toLowerCase() + ". " +
+      (b.explicacao || "") + " O motivo completo está na tabela “Jogos que não poderão ser traduzidos”, mais abaixo.";
+  }
   if (e === "fan") return "Sem PT-BR oficial, mas tem tradução de fã gratuita e conferida (" + TRADUCOES_FA[String(jogo.appid)].autor + ").";
   if (jogo.ptpt) return "Oficialmente só tem português de Portugal, não brasileiro. Tradução de fã ainda não conferida e cadastrada aqui — pode existir.";
   return "Sem PT-BR oficial na Steam (" + jogo.idiomas + (jogo.idiomas === 1 ? " idioma" : " idiomas") + " no total). Tradução de fã ainda não conferida e cadastrada aqui — pode existir.";
@@ -321,9 +391,10 @@ function escapar(s) {
 function normalizar(s) {
   return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 }
-var SELO = { com: ["ok", "Tem PT-BR oficial"], fan: ["fan", "Tradução de fã"], sem: ["no", "Sem PT-BR oficial"], desconhecido: ["unk", "Não conferido"] };
+var SELO = { com: ["ok", "Tem PT-BR oficial"], fan: ["fan", "Tradução de fã"], sem: ["no", "Sem PT-BR oficial"], bloqueado: ["blocked", "Não poderá ser traduzido"], desconhecido: ["unk", "Não conferido"] };
 
-/* Votos e favoritos ficam salvos neste navegador (prévia). */
+/* Votos e favoritos ficam salvos neste navegador. A contagem pública
+   dos votos entra na abertura do site; até lá nenhum número é exibido. */
 function lerSalvos(chave) {
   try {
     var bruto = window.localStorage.getItem(chave);
@@ -364,20 +435,20 @@ function itemHTML(jogo, posicao) {
   var grafico = "";
   if (jogo.grafico) {
     var pct = jogo.grafico.pct;
-    var faixa = pct >= 90 ? "top" : pct >= 60 ? "high" : pct > 0 ? "mid" : "";
+    var faixa = pct === null ? "" : pct >= 90 ? "top" : pct >= 60 ? "high" : pct > 0 ? "mid" : "";
     if (jogo.grafico.status) {
       var st = STATUS_PROJETO[jogo.grafico.status];
       selos = '<span class="badge ' + st[0] + '">' + st[1] + "</span>" + selos;
     }
     grafico = '<div class="chart">' +
       '<div class="bar-track" role="progressbar" aria-label="Aprovação de ' + escapar(jogo.nome) +
-        '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '">' +
-      '<div class="bar-fill ' + faixa + '" style="width:' + pct + '%"></div>' +
+        '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + (pct === null ? 0 : pct) + '">' +
+      '<div class="bar-fill ' + faixa + '" style="width:' + (pct === null ? 0 : pct) + '%"></div>' +
       '<span class="bar-tick" style="left:60%"></span><span class="bar-tick" style="left:90%"></span></div>' +
       '<div class="bar-scale" aria-hidden="true"><span class="s0">0%</span>' +
       '<span style="left:60%">60%</span><span style="left:90%">90%</span>' +
       '<span class="s100">100%</span></div>' +
-      '<div class="chart-meta"><span class="pct">' + pct + '% de aprovação</span>' +
+      '<div class="chart-meta"><span class="pct">' + (pct === null ? "Aguardando contagem pública" : pct + "% de aprovação") + "</span>" +
       '<span class="votes">' + escapar(jogo.grafico.votosTexto) + "</span></div></div>";
     selos = '<div class="rank-badges">' + selos + "</div>";
   }
@@ -385,29 +456,36 @@ function itemHTML(jogo, posicao) {
     selos + "</div>" +
     '<div class="detail">' + escapar(jogo.detalhe || detalheDe(jogo)) + extra + "</div>" + grafico + acoes + "</li>";
 }
-function renderizarRanking() {
-  /* Prévia: só os votos deste aparelho contam. Quem vota é 1 pessoa,
-     então jogo votado = 100% de aprovação e o resto = 0%. Publicado,
-     pct = pessoas que escolheram o jogo ÷ pessoas que votaram. */
+/* Linhas da enquete, na ordem do ranking. A contagem pública dos votos
+   entra na abertura do site: até lá pct é null (nenhum número inventado)
+   e a ordem é projeto iniciado, possivelmente o próximo, jogos com teu
+   voto neste navegador e depois ordem alfabética. Na abertura, contagem
+   e pct passam a vir dos votos de todo mundo:
+   pct = pessoas que escolheram o jogo ÷ pessoas que votaram. */
+function linhasEnquete() {
   var pesoStatus = { iniciado: 0, proximo: 1, prioridade: 2 };
-  var linhas = CATALOGO.filter(function (j) { return estadoDe(j) === "sem"; })
+  return CATALOGO.filter(function (j) { return estadoDe(j) === "sem"; })
     .map(function (j) {
       var votou = votos.indexOf(j.appid) !== -1;
-      var pct = votou ? 100 : 0;
-      return { jogo: j, votou: votou, pct: pct, status: statusDoProjeto(j, pct) };
+      return { jogo: j, votou: votou, contagem: null, pct: null,
+        status: statusDoProjeto(j, null) };
     })
     .sort(function (a, b) {
       var pa = a.status ? pesoStatus[a.status] : 3;
       var pb = b.status ? pesoStatus[b.status] : 3;
-      return pa - pb || b.pct - a.pct || a.jogo.nome.localeCompare(b.jogo.nome);
+      return pa - pb || (b.votou - a.votou) ||
+        a.jogo.nome.localeCompare(b.jogo.nome);
     });
+}
+function renderizarRanking() {
+  var linhas = linhasEnquete();
   var conta = function (s) {
     return linhas.filter(function (l) { return l.status === s; }).length;
   };
   document.getElementById("ranking-resumo").innerHTML =
     '<div class="counter ok"><span>' + conta("iniciado") + "</span><small>projeto(s) iniciado(s)</small></div>" +
     '<div class="counter fan"><span>' + (conta("proximo") + conta("prioridade")) + "</span><small>na fila de prioridade (60%+)</small></div>" +
-    '<div class="counter"><span>' + votos.length + "</span><small>voto(s) teu(s) nesta prévia</small></div>";
+    '<div class="counter"><span>' + votos.length + "</span><small>voto(s) teu(s) neste navegador</small></div>";
   var top10 = linhas.slice(0, 10);
   var fora = linhas.length - top10.length;
   document.getElementById("ranking-nota").textContent = fora > 0
@@ -416,11 +494,39 @@ function renderizarRanking() {
   document.getElementById("ranking").innerHTML = top10.map(function (l, i) {
     var j = l.jogo;
     var copia = { appid: j.appid, nome: j.nome, ptbr: j.ptbr, ptpt: j.ptpt, idiomas: j.idiomas,
-      detalhe: detalheDe(j) + (l.votou ? " Teu voto está registrado neste navegador." : " Ainda sem teu voto."),
+      detalhe: detalheDe(j),
       grafico: { pct: l.pct, status: l.status,
-        votosTexto: l.votou ? "1 voto (neste aparelho)" : "0 votos (neste aparelho)" } };
+        votosTexto: l.votou ? "Teu voto está registrado neste navegador" : "Ainda sem teu voto" } };
     return itemHTML(copia, i + 1);
   }).join("");
+}
+/* Tabela pública dos jogos que não poderão ser traduzidos, com o
+   motivo de cada um. Sem nenhum jogo cadastrado, mostra o estado
+   vazio sincero em vez de inventar exemplo. */
+function renderizarBloqueados() {
+  var linhas = CATALOGO.filter(function (j) { return bloqueioDe(j); })
+    .sort(function (a, b) { return a.nome.localeCompare(b.nome); });
+  var conta = function (s) {
+    return linhas.filter(function (j) { return bloqueioDe(j).situacao === s; }).length;
+  };
+  document.getElementById("bloqueados-resumo").innerHTML =
+    '<div class="counter"><span>' + linhas.length + "</span><small>jogo(s) nesta tabela</small></div>" +
+    '<div class="counter fan"><span>' + conta("pausado") + "</span><small>pausado(s) — podem voltar com estudo</small></div>" +
+    '<div class="counter ok"><span>' + conta("aguardando") + "</span><small>aguardando versão oficial</small></div>";
+  document.getElementById("lista-bloqueados").innerHTML = linhas.length
+    ? linhas.map(function (j) {
+        var b = bloqueioDe(j);
+        var motivo = MOTIVOS[b.motivo] || MOTIVOS.tentei;
+        return "<tr>" +
+          '<td class="game" data-label="Jogo"><a href="https://store.steampowered.com/app/' + j.appid +
+            '/" target="_blank" rel="noopener">' + escapar(j.nome) + "</a>" +
+            (b.data ? "<small>Informado em " + escapar(b.data) + "</small>" : "") + "</td>" +
+          '<td data-label="Motivo"><span class="reason ' + motivo[0] + '">' + motivo[1] + "</span></td>" +
+          '<td class="why" data-label="Explicação">' + escapar(b.explicacao || "Sem explicação detalhada ainda.") + "</td>" +
+          '<td class="why" data-label="Situação"><strong>' +
+            escapar(SITUACOES[b.situacao] || SITUACOES.pausado) + "</strong></td></tr>";
+      }).join("")
+    : '<tr class="empty"><td colspan="4">Nenhum jogo nesta tabela por enquanto — e tomara que continue assim. Se eu tentar traduzir algum jogo e não conseguir, ele aparece aqui com o motivo explicado, em vez de sumir da enquete sem satisfação.</td></tr>';
 }
 function renderizarFavoritos() {
   var lista = CATALOGO.filter(function (j) { return favoritos.indexOf(j.appid) !== -1; })
@@ -431,7 +537,7 @@ function renderizarFavoritos() {
 }
 function renderizar() {
   var termo = normalizar(document.getElementById("busca").value);
-  var ordem = { sem: 0, fan: 1, com: 2 };
+  var ordem = { sem: 0, bloqueado: 1, fan: 2, com: 3 };
   var visiveis = CATALOGO.filter(function (j) {
     var passaFiltro = filtroAtual === "todos" || estadoDe(j) === filtroAtual ||
       (filtroAtual === "favoritos" && favoritos.indexOf(j.appid) !== -1);
@@ -446,8 +552,13 @@ function renderizar() {
     ? visiveis.map(function (j) { return itemHTML(j); }).join("")
     : '<li><div class="detail">' + (filtroAtual === "favoritos"
         ? "Nenhum favorito ainda. Toca em ☆ Favoritar num jogo e ele aparece aqui."
-        : "Nenhum jogo do catálogo com esse nome. Confere a escrita ou cola o jogo em “Verificar minha lista”.") + "</div></li>";
+        : "Nenhum jogo do catálogo com esse nome. Confere a escrita, cola o jogo em “Verificar minha lista” ou pede ele pra entrar na fila de conferência.") +
+        (filtroAtual === "favoritos" ? "" :
+          '<div class="empty-actions"><a class="pedir" style="margin-top:0" target="_blank" rel="noopener" href="https://github.com/DouglasSVieira/tem-pt-br/issues/new?title=' +
+          encodeURIComponent("Pedido de jogo: " + document.getElementById("busca").value.trim()) +
+          '">Pedir esse jogo</a></div>') + "</div></li>";
   renderizarRanking();
+  renderizarBloqueados();
   renderizarFavoritos();
 }
 document.getElementById("busca").addEventListener("input", renderizar);
@@ -482,7 +593,7 @@ function acharJogo(linha) {
   var parcial = CATALOGO.filter(function (j) { return normalizar(j.nome).indexOf(alvo) !== -1; });
   if (parcial.length === 1) return parcial[0];
   return { appid: null, nome: linha, estado: "desconhecido",
-    detalhe: "Ainda não está no catálogo conferido nesta versão de teste." };
+    detalhe: "Ainda não está no catálogo conferido. Pede esse jogo pelo botão “Pedir um jogo” que ele entra na fila de conferência." };
 }
 document.getElementById("btn-exemplo").addEventListener("click", function () {
   document.getElementById("manual").value =
@@ -507,19 +618,12 @@ document.getElementById("btn-manual").addEventListener("click", function () {
   };
   status.textContent = resultados.length + " jogo(s): " + conta("com") + " com PT-BR oficial, " +
     conta("fan") + " com tradução de fã conferida, " + conta("sem") + " sem PT-BR oficial" +
+    (conta("bloqueado") ? ", " + conta("bloqueado") + " que não poderá(ão) ser traduzido(s) (motivo na tabela)" : "") +
     (conta("desconhecido") ? " e " + conta("desconhecido") + " ainda não conferido(s)." : ".");
   document.getElementById("lista-manual").innerHTML = resultados.map(function (j) { return itemHTML(j); }).join("");
 });
 
-document.getElementById("btn-copiar").addEventListener("click", function () {
-  var texto = document.getElementById("texto-divulgacao").textContent.trim();
-  var status = document.getElementById("status-copiar");
-  function ok() { status.textContent = "Texto copiado. É só colar no Discord ou no fórum."; }
-  function falhou() { status.textContent = "Não deu pra copiar automaticamente — segura o dedo no texto acima e copia manualmente."; }
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(texto).then(ok, falhou);
-  } else { falhou(); }
-});
+
 
 /* Votar e favoritar funcionam em qualquer lista da página. */
 document.addEventListener("click", function (ev) {
@@ -560,7 +664,7 @@ document.getElementById("btn-atalho").addEventListener("click", function () {
       promptInstalacao = null;
     });
   } else {
-    status.textContent = "Neste navegador a opção não abriu sozinha — nesta prévia isso é normal. Usa o caminho manual explicado logo abaixo: menu do navegador, “Adicionar à tela inicial”. Na versão publicada no site próprio, o atalho abre direto por aqui.";
+    status.textContent = "Neste navegador a opção não abriu sozinha. Usa o caminho manual explicado logo abaixo: menu do navegador, “Adicionar à tela inicial”.";
   }
 });
 
