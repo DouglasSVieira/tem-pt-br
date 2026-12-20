@@ -170,6 +170,21 @@ ul.games.compact .bar-track{height:18px}
 ul.games.compact .actions{margin-top:8px}
 ul.games.compact .actions button{min-height:50px}
 .empty-actions{margin-top:10px}
+ul.games,table.blocked{scroll-margin-top:16px}
+.pager{margin-top:14px}
+.pager:empty{display:none}
+.pager-info{color:var(--muted);font-size:.95rem;text-align:center;margin-bottom:10px}
+.pager-info b{color:var(--text)}
+.pager-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.pager-btns button{min-height:52px;min-width:52px;padding:10px 14px;border-radius:12px;font-size:1rem}
+.pager-btns button[aria-current="page"]{background:var(--blue);border-color:var(--blue);color:#04263a}
+.pager-btns button:disabled{opacity:.38;cursor:default}
+.pager-ellipsis{align-self:center;color:var(--muted);font-weight:900;padding:0 2px}
+details.guide{border:2px dashed var(--blue);border-radius:14px;padding:6px 16px;margin-top:16px;background:#0a1a2c}
+details.guide summary{cursor:pointer;font-weight:900;font-size:1.05rem;padding:12px 0;min-height:52px}
+details.guide ol{margin:4px 0 12px;padding-left:1.4em}
+details.guide li{margin-bottom:8px}
+details.guide .pedir{margin:10px 0 14px}
 nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:10;background:rgba(10,17,31,.97);
   border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
@@ -202,7 +217,7 @@ nav.bottom a:active{color:var(--green)}
   <section id="buscar">
     <div class="card">
       <h2>Buscar um jogo</h2>
-      <p class="hint">Toca no nome pra abrir na Steam, em ★ pra favoritar e, nos jogos sem PT-BR oficial, vota em “Queremos essa tradução”. Não achou o teu jogo? Pede ele logo abaixo da lista.</p>
+      <p class="hint">Toca no nome pra abrir na Steam, em ★ pra favoritar e, nos jogos sem PT-BR oficial, vota em “Queremos essa tradução”. Não achou o teu jogo? Pede ele logo abaixo da lista. Pra página não ficar extensa, cada lista mostra <strong>12 jogos por aba</strong>: toca nos números abaixo da lista pra mudar de aba dentro da mesma seção.</p>
       <label for="busca">Nome do jogo</label>
       <input id="busca" type="search" placeholder="Ex.: Persona 5, Blue Prince, Portal 2…" autocomplete="off">
       <div class="quick" aria-label="Buscas rápidas">
@@ -224,6 +239,7 @@ nav.bottom a:active{color:var(--green)}
         <div class="counter no"><span id="c-no">0</span><small>sem PT-BR oficial</small></div>
       </div>
       <ul class="games" id="lista"></ul>
+      <div class="pager" id="pager-lista"></div>
       <a class="pedir" href="https://github.com/DouglasSVieira/tem-pt-br/issues/new?title=Pedido%20de%20jogo%3A%20" target="_blank" rel="noopener">Pedir um jogo que não está na lista</a>
       <p class="hint" style="margin-top:10px">O pedido abre no GitHub do projeto: escreve o nome do jogo (e o link da Steam, se tiver) que ele entra na fila de conferência. Conhece uma tradução de fã que falta aqui? Manda pelo mesmo lugar, com os créditos de quem traduziu.</p>
     </div>
@@ -265,12 +281,13 @@ nav.bottom a:active{color:var(--green)}
         <li><span class="reason tentei">Tentei e não consegui (ainda)</span><span>Outro travamento qualquer: tentei, estudei e ainda não deu. Pode voltar se eu aprender o que falta ou surgir uma ferramenta nova.</span></li>
       </ul>
       <div class="rank-summary" id="bloqueados-resumo"></div>
-      <table class="blocked">
+      <table class="blocked" id="tabela-bloqueados">
         <thead>
           <tr><th scope="col">Jogo</th><th scope="col">Motivo</th><th scope="col">Explicação</th><th scope="col">Situação</th></tr>
         </thead>
         <tbody id="lista-bloqueados"></tbody>
       </table>
+      <div class="pager" id="pager-bloqueados"></div>
       <p class="hint" style="margin-top:12px">Achou que um jogo daqui devia voltar pra enquete, ou conhece uma ferramenta que abre o arquivo dele? Me manda a dica — se der pra destravar, eu tento de novo quando chegar a vez dele, sem promessa de prazo.</p>
     </div>
   </section>
@@ -281,6 +298,7 @@ nav.bottom a:active{color:var(--green)}
       <h2>Favoritos e atalho na tela inicial</h2>
       <p class="hint">Toca em ★ em qualquer jogo pra guardar aqui. Os favoritos ficam salvos neste navegador, pra tu lembrar onde parou sem precisar buscar de novo.</p>
       <ul class="games" id="lista-favoritos"></ul>
+      <div class="pager" id="pager-favoritos"></div>
       <button type="button" class="primary" id="btn-atalho" style="margin-top:16px">Adicionar atalho na tela inicial</button>
       <div class="status" id="status-atalho" role="status"></div>
       <p class="hint" style="margin-top:14px">Se o botão não abrir a opção sozinho: no <strong>Android (Chrome)</strong>, toca no menu ⋮ e depois em “Adicionar à tela inicial”. No <strong>iPhone (Safari)</strong>, toca em Compartilhar e depois em “Adicionar à Tela de Início”. Aí o Tem PT-BR? abre direto do ícone, igual aplicativo, sem baixar nada.</p>
@@ -305,6 +323,18 @@ nav.bottom a:active{color:var(--green)}
       </div>
       <label for="steam-key">Chave da Steam Web API (só pra biblioteca; lista de desejos não precisa)</label>
       <input id="steam-key" type="password" autocomplete="off" placeholder="Cola tua chave só se for verificar a biblioteca">
+      <details class="guide">
+        <summary>Guia rápido: criar tua chave gratuita da Steam (só pra biblioteca)</summary>
+        <ol>
+          <li>Toca no botão abaixo: abre a página oficial da Steam pra criar a chave. Se pedir, entra com a tua conta da Steam <strong>na página da Steam</strong> — nunca aqui.</li>
+          <li>No campo <strong>“Domain Name”</strong> (nome de domínio), escreve qualquer nome, por exemplo <strong>tem-pt-br</strong>. É só um rótulo que a Steam pede pra registrar a chave.</li>
+          <li>Marca que concorda com os termos e toca em <strong>Register</strong> (registrar).</li>
+          <li>A Steam mostra tua chave (uma sequência de letras e números). Copia ela, volta aqui, cola no campo da chave aqui em cima e toca em <strong>“Verificar biblioteca”</strong>.</li>
+          <li>Não compartilha a chave com ninguém: ela é tua. Se um dia quiser, dá pra apagar/revogar a chave na mesma página da Steam.</li>
+        </ol>
+        <a class="pedir" href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener">Abrir a página oficial pra criar a chave</a>
+        <p class="hint">Lembra também de deixar os <strong>detalhes dos jogos públicos</strong> nas configurações de privacidade do teu perfil, senão a Steam entrega a biblioteca vazia. A lista de desejos não precisa de chave nenhuma.</p>
+      </details>
       <div class="status" id="status-steam" role="status"></div>
       <div class="steps" id="passos-steam" hidden>
         <h3 id="passos-titulo">Falta um passo</h3>
@@ -316,6 +346,7 @@ nav.bottom a:active{color:var(--green)}
       </div>
       <div class="bulk" id="steam-bulk"></div>
       <ul class="games" id="lista-steam" style="margin-top:14px"></ul>
+      <div class="pager" id="pager-steam"></div>
 
       <h3 style="margin-top:28px">Ou cola os jogos um por linha</h3>
       <p class="hint">Nome, link da loja ou número do app (appid), um por linha. A conferência usa o catálogo acima; jogo fora dele aparece como “ainda não conferido”, sem chute — com botão pra pedir ele ali mesmo.</p>
@@ -325,6 +356,7 @@ nav.bottom a:active{color:var(--green)}
       <button type="button" class="ghost" id="btn-exemplo">Preencher com exemplo</button>
       <div class="status" id="status-manual" role="status"></div>
       <ul class="games" id="lista-manual" style="margin-top:14px"></ul>
+      <div class="pager" id="pager-manual"></div>
     </div>
   </section>
 
@@ -435,6 +467,44 @@ function normalizar(s) {
   return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 }
 var SELO = { com: ["ok", "Tem PT-BR oficial"], fan: ["fan", "Tradução de fã"], sem: ["no", "Sem PT-BR oficial"], bloqueado: ["blocked", "Não poderá ser traduzido"], desconhecido: ["unk", "Não conferido"] };
+
+/* Abas dentro de cada seção: no máximo 12 jogos por aba, pra página
+   não ficar extensa. Cada lista guarda a aba atual; buscar, filtrar
+   ou verificar uma lista nova volta pra primeira aba daquela lista. */
+var POR_PAGINA = 12;
+var paginas = { lista: 1, bloqueados: 1, favoritos: 1, steam: 1, manual: 1 };
+function paginar(chave, itens) {
+  var totalPaginas = Math.max(1, Math.ceil(itens.length / POR_PAGINA));
+  if (paginas[chave] > totalPaginas) paginas[chave] = totalPaginas;
+  if (paginas[chave] < 1) paginas[chave] = 1;
+  var inicio = (paginas[chave] - 1) * POR_PAGINA;
+  return { fatia: itens.slice(inicio, inicio + POR_PAGINA),
+    pagina: paginas[chave], totalPaginas: totalPaginas,
+    inicio: itens.length ? inicio + 1 : 0,
+    fim: Math.min(inicio + POR_PAGINA, itens.length), total: itens.length };
+}
+function pagerHTML(chave, info, rotulo) {
+  if (info.totalPaginas <= 1) return "";
+  var nums = [];
+  for (var n = 1; n <= info.totalPaginas; n++) {
+    if (n === 1 || n === info.totalPaginas || Math.abs(n - info.pagina) <= 2) nums.push(n);
+    else if (nums[nums.length - 1] !== "…") nums.push("…");
+  }
+  var btn = function (numero, texto, extra) {
+    return '<button type="button" data-aba="' + chave + '" data-numero="' + numero + '"' +
+      (extra || "") + ">" + texto + "</button>";
+  };
+  var html = '<p class="pager-info">Aba <b>' + info.pagina + " de " + info.totalPaginas +
+    "</b> · jogos <b>" + info.inicio + "–" + info.fim + " de " + info.total + "</b> " + rotulo + "</p>" +
+    '<div class="pager-btns" role="navigation" aria-label="Abas de jogos: ' + rotulo + '">' +
+    btn(info.pagina - 1, "‹ Anterior", info.pagina === 1 ? " disabled" : "");
+  nums.forEach(function (n) {
+    html += n === "…" ? '<span class="pager-ellipsis" aria-hidden="true">…</span>'
+      : btn(n, n, n === info.pagina ? ' aria-current="page"' : "");
+  });
+  html += btn(info.pagina + 1, "Próxima ›", info.pagina === info.totalPaginas ? " disabled" : "") + "</div>";
+  return html;
+}
 
 /* Votos e favoritos ficam salvos neste navegador. A contagem pública
    dos votos entra na abertura do site; até lá nenhum número é exibido. */
@@ -566,8 +636,11 @@ function renderizarBloqueados() {
     '<div class="counter"><span>' + linhas.length + "</span><small>jogo(s) nesta tabela</small></div>" +
     '<div class="counter fan"><span>' + conta("pausado") + "</span><small>pausado(s) — podem voltar com estudo</small></div>" +
     '<div class="counter ok"><span>' + conta("aguardando") + "</span><small>aguardando versão oficial</small></div>";
+  var pagBloq = paginar("bloqueados", linhas);
+  document.getElementById("pager-bloqueados").innerHTML =
+    pagerHTML("bloqueados", pagBloq, "nesta tabela");
   document.getElementById("lista-bloqueados").innerHTML = linhas.length
-    ? linhas.map(function (j) {
+    ? pagBloq.fatia.map(function (j) {
         var b = bloqueioDe(j);
         var motivo = MOTIVOS[b.motivo] || MOTIVOS.tentei;
         return "<tr>" +
@@ -584,8 +657,11 @@ function renderizarBloqueados() {
 function renderizarFavoritos() {
   var lista = CATALOGO.filter(function (j) { return favoritos.indexOf(j.appid) !== -1; })
     .sort(function (a, b) { return a.nome.localeCompare(b.nome); });
+  var pagFav = paginar("favoritos", lista);
+  document.getElementById("pager-favoritos").innerHTML =
+    pagerHTML("favoritos", pagFav, "nos favoritos");
   document.getElementById("lista-favoritos").innerHTML = lista.length
-    ? lista.map(function (j) { return itemHTML(j); }).join("")
+    ? pagFav.fatia.map(function (j) { return itemHTML(j); }).join("")
     : '<li><div class="detail">Nenhum favorito ainda. Toca em ☆ Favoritar num jogo da lista acima e ele aparece aqui, salvo neste navegador.</div></li>';
 }
 function renderizar() {
@@ -601,8 +677,11 @@ function renderizar() {
   document.getElementById("c-ok").textContent = CATALOGO.filter(function (j) { return estadoDe(j) === "com"; }).length;
   document.getElementById("c-fan").textContent = CATALOGO.filter(function (j) { return estadoDe(j) === "fan"; }).length;
   document.getElementById("c-no").textContent = CATALOGO.filter(function (j) { return estadoDe(j) === "sem"; }).length;
+  var pagLista = paginar("lista", visiveis);
+  document.getElementById("pager-lista").innerHTML =
+    pagerHTML("lista", pagLista, "nesta busca");
   document.getElementById("lista").innerHTML = visiveis.length
-    ? visiveis.map(function (j) { return itemHTML(j); }).join("")
+    ? pagLista.fatia.map(function (j) { return itemHTML(j); }).join("")
     : '<li><div class="detail">' + (filtroAtual === "favoritos"
         ? "Nenhum favorito ainda. Toca em ☆ Favoritar num jogo e ele aparece aqui."
         : "Nenhum jogo do catálogo com esse nome. Confere a escrita, cola o jogo em “Verificar minha lista” ou pede ele pra entrar na fila de conferência.") +
@@ -614,18 +693,20 @@ function renderizar() {
   renderizarBloqueados();
   renderizarFavoritos();
 }
-document.getElementById("busca").addEventListener("input", renderizar);
+document.getElementById("busca").addEventListener("input", function () { paginas.lista = 1; renderizar(); });
 document.querySelectorAll("[data-filtro]").forEach(function (btn) {
   btn.addEventListener("click", function () {
     document.querySelectorAll("[data-filtro]").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
     btn.setAttribute("aria-pressed", "true");
     filtroAtual = btn.getAttribute("data-filtro");
+    paginas.lista = 1;
     renderizar();
   });
 });
 document.querySelectorAll("[data-q]").forEach(function (btn) {
   btn.addEventListener("click", function () {
     document.getElementById("busca").value = btn.getAttribute("data-q");
+    paginas.lista = 1;
     renderizar();
     document.getElementById("lista").scrollIntoView({ block: "nearest" });
   });
@@ -668,6 +749,7 @@ document.getElementById("btn-manual").addEventListener("click", function () {
     if (!vistos[chave]) { vistos[chave] = true; resultados.push(jogo); }
   });
   manualResultados = resultados;
+  paginas.manual = 1;
   renderizarManual();
   resolverNomes(resultados);
 });
@@ -697,8 +779,11 @@ function renderizarManual() {
     conta("fan") + " com tradução de fã conferida, " + conta("sem") + " sem PT-BR oficial" +
     (conta("bloqueado") ? ", " + conta("bloqueado") + " que não poderá(ão) ser traduzido(s) (motivo na tabela)" : "") +
     (conta("desconhecido") ? " e " + conta("desconhecido") + " ainda não conferido(s)." : ".");
+  var pagManual = paginar("manual", manualResultados);
+  document.getElementById("pager-manual").innerHTML =
+    pagerHTML("manual", pagManual, "na tua lista colada");
   document.getElementById("lista-manual").innerHTML =
-    manualResultados.map(function (j) { return itemHTML(j); }).join("");
+    pagManual.fatia.map(function (j) { return itemHTML(j); }).join("");
 }
 function urlNomesSteam(appids) {
   var payload = {
@@ -1014,6 +1099,7 @@ function processarColadoSteam(texto) {
       detalhe: "Ainda não está no catálogo conferido daqui (appid " + j.appid + ") — não dá pra afirmar se tem PT-BR. Pede esse jogo que ele entra na fila de conferência." });
   });
   steamResultados = resultados;
+  paginas.steam = 1;
   renderizarSteam();
   resolverNomes(resultados);
 }
@@ -1064,8 +1150,11 @@ function renderizarSteam() {
     renderizar();
     renderizarSteam();
   });
+  var pagSteam = paginar("steam", ordenados);
+  document.getElementById("pager-steam").innerHTML =
+    pagerHTML("steam", pagSteam, "na tua " + rotulo);
   document.getElementById("lista-steam").innerHTML =
-    ordenados.map(function (j) { return itemHTML(j); }).join("");
+    pagSteam.fatia.map(function (j) { return itemHTML(j); }).join("");
 }
 document.getElementById("btn-desejos").addEventListener("click", function () { iniciarSteam("desejos"); });
 document.getElementById("btn-biblioteca").addEventListener("click", function () { iniciarSteam("biblioteca"); });
@@ -1075,6 +1164,20 @@ document.getElementById("btn-colado").addEventListener("click", function () {
 
 /* Votar e favoritar funcionam em qualquer lista da página. */
 document.addEventListener("click", function (ev) {
+  var abaBtn = ev.target.closest ? ev.target.closest("[data-aba]") : null;
+  if (abaBtn && !abaBtn.disabled) {
+    var chaveAba = abaBtn.getAttribute("data-aba");
+    paginas[chaveAba] = Number(abaBtn.getAttribute("data-numero"));
+    if (chaveAba === "lista") renderizar();
+    else if (chaveAba === "bloqueados") renderizarBloqueados();
+    else if (chaveAba === "favoritos") renderizarFavoritos();
+    else if (chaveAba === "steam") renderizarSteam();
+    else if (chaveAba === "manual") renderizarManual();
+    var destino = document.getElementById({ lista: "lista", bloqueados: "tabela-bloqueados",
+      favoritos: "lista-favoritos", steam: "lista-steam", manual: "lista-manual" }[chaveAba]);
+    if (destino) destino.scrollIntoView({ block: "start" });
+    return;
+  }
   var alvo = ev.target.closest ? ev.target.closest("[data-votar],[data-favoritar]") : null;
   if (!alvo) return;
   if (alvo.hasAttribute("data-votar")) {
@@ -1092,8 +1195,7 @@ document.addEventListener("click", function (ev) {
   }
   renderizar();
   renderizarSteam();
-  var manual = document.getElementById("lista-manual");
-  if (manual.children.length) document.getElementById("btn-manual").click();
+  renderizarManual();
 });
 
 /* Atalho na tela inicial: usa a opção do navegador quando ela existe. */
