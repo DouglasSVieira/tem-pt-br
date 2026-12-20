@@ -1,0 +1,32 @@
+# Tem PT-BR?
+
+Descubra quais jogos têm **português brasileiro** na Steam, quais não têm PT-BR oficial — e quais já ganharam **tradução de fã**.
+
+Gratuito, sem cadastro, tema escuro, fonte grande e feito para abrir no celular ou no PC, direto no navegador, sem baixar nada.
+
+> Projeto em desenvolvimento. Ainda não está aberto ao público.
+
+## O que tem aqui
+
+- Catálogo de jogos conferidos na Steam, com selo de **PT-BR oficial**, **tradução de fã** ou **sem PT-BR oficial**, busca e filtros.
+- Enquete **“Queremos essa tradução”**, com ranking em gráfico dos mais votados, para mostrar quais traduções a comunidade mais quer.
+- Favoritos salvos no navegador e opção de criar atalho na tela inicial.
+
+## Um aviso sincero sobre a enquete
+
+Votar é mostrar interesse, **não é promessa de tradução**. Nem todo jogo permite tradução de fã — alguns travam nos arquivos. Se eu tentar e não conseguir, eu aviso, estudo mais ou até falo com a desenvolvedora, mas nada é garantido. A ideia é traduzir tudo que eu conseguir, por partes; o ranking só ajuda a definir a ordem.
+
+## De onde vêm os dados
+
+- Idiomas de cada jogo: página oficial da loja Steam (`supported_languages`). PT-BR só é marcado se “Portuguese - Brazil” constar lá.
+- Tradução de fã só é afirmada depois de conferida nas principais fontes (GitHub, Nexus, Steam, sites de tradução e Discord), com link para baixar.
+
+## Como rodar
+
+É um site de arquivo único: abra o `index.html` no navegador. Nada para instalar.
+
+## Créditos
+
+Feito por **Douglas S. Vieira**, tradutor de jogos PT-BR ([Universe for Sale PT-BR](https://github.com/DouglasSVieira/Universe-for-Sale-PTBR-Translation), [UniChat](https://github.com/DouglasSVieira/UniChat)).
+
+Projeto de fã, sem ligação com a Valve. Steam é marca da Valve Corporation.

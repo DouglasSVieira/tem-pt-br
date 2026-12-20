@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Tem PT-BR?</title>
+<style>
+:root{
+  --bg:#0a111f; --panel:#121d31; --panel2:#0e1728; --line:#24344f;
+  --text:#f2f6fc; --muted:#a9b8cf; --blue:#38bdf8; --green:#2ee06f;
+  --amber:#ffb020; --red:#ff5d5d; --radius:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:18px;line-height:1.55;
+  padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));}
+main{max-width:880px;margin:0 auto;padding:20px 16px 8px}
+h1{font-size:clamp(2.4rem,11vw,4.2rem);line-height:1.02;margin:10px 0 10px;letter-spacing:-.02em}
+h1 .pt{color:var(--green)}
+h2{font-size:1.55rem;line-height:1.2;margin:0 0 8px}
+h3{font-size:1.15rem;margin:0 0 4px}
+p{margin:0 0 12px}
+.sub{font-size:1.18rem;color:var(--muted);max-width:34em}
+.sub strong{color:var(--text)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+.chip{border:1px solid var(--line);background:var(--panel2);border-radius:999px;
+  padding:8px 14px;font-size:.95rem;color:var(--muted)}
+.chip b{color:var(--text)}
+section{margin-top:34px;scroll-margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px 16px}
+.hint{color:var(--muted);font-size:.98rem}
+label{display:block;font-weight:700;margin:14px 0 8px}
+input[type=search],textarea{width:100%;background:#0a1424;color:var(--text);
+  border:2px solid var(--line);border-radius:14px;padding:16px;font:inherit;font-size:1.05rem}
+input[type=search]:focus,textarea:focus{outline:none;border-color:var(--blue)}
+textarea{min-height:150px;resize:vertical}
+button{font:inherit;font-weight:800;border-radius:14px;border:2px solid var(--line);
+  background:var(--panel2);color:var(--text);min-height:56px;padding:12px 18px;cursor:pointer}
+button:active{transform:translateY(1px)}
+button.primary{background:var(--green);border-color:var(--green);color:#06230f;width:100%;font-size:1.1rem}
+button.ghost{width:100%;margin-top:10px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.filters button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#04263a}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.quick button{min-height:48px;padding:8px 14px;border-radius:999px;font-size:.95rem}
+.counters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.counter{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center}
+.counter span{display:block;font-size:1.9rem;font-weight:900;line-height:1.1;font-family:ui-monospace,monospace}
+.counter small{color:var(--muted);font-size:.82rem;line-height:1.25;display:block}
+.counter.ok span{color:var(--green)} .counter.fan span{color:var(--amber)} .counter.no span{color:var(--red)}
+ul.games{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+ul.games li{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px}
+.game-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.game-name{font-weight:800;font-size:1.08rem;line-height:1.3}
+.game-name a{color:var(--text);text-decoration:none}
+.game-name a:active{color:var(--blue)}
+.badge{flex:none;font-size:.8rem;font-weight:900;border-radius:999px;padding:5px 10px;letter-spacing:.02em}
+.badge.ok{background:#0d3320;color:var(--green)} .badge.fan{background:#3a2a05;color:var(--amber)}
+.badge.no{background:#3a1114;color:var(--red)} .badge.unk{background:#22304a;color:var(--muted)}
+.detail{color:var(--muted);font-size:.95rem;margin-top:6px}
+.detail a{color:var(--blue);font-weight:700;padding:6px 0;display:inline-block}
+.status{border-radius:14px;padding:14px 16px;margin-top:14px;background:#0d2a3d;border:1px solid #155e83}
+.status:empty{display:none}
+ol.steps{list-style:none;counter-reset:passo;margin:0;padding:0;display:grid;gap:12px}
+ol.steps li{counter-increment:passo;background:var(--panel2);border:1px solid var(--line);
+  border-radius:14px;padding:16px 16px 6px 64px;position:relative}
+ol.steps li::before{content:counter(passo);position:absolute;left:16px;top:16px;
+  width:34px;height:34px;border-radius:50%;background:var(--blue);color:#04263a;
+  font-weight:900;display:grid;place-items:center}
+.cost{display:inline-block;background:#0d3320;color:var(--green);font-weight:900;
+  border-radius:999px;padding:2px 10px;font-size:.85rem;margin-left:6px;vertical-align:middle}
+.copybox{background:#0a1424;border:1px dashed var(--line);border-radius:14px;padding:16px;white-space:pre-wrap;font-size:1rem}
+footer{color:var(--muted);font-size:.95rem;margin:38px 0 10px}
+footer a{color:var(--blue);padding:6px 0;display:inline-block}
+.notice{background:#2a1e05;border:2px solid #8a6410;border-radius:14px;padding:16px;margin:14px 0}
+.notice h3{color:var(--amber);font-size:1.2rem}
+.notice p:last-child{margin-bottom:0}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.actions button{min-height:54px;padding:10px 14px;font-size:.98rem;flex:1 1 170px}
+.actions button.fav{flex:0 1 auto}
+button.vote[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#2a1a00}
+button.fav[aria-pressed=true]{background:#3a2a05;border-color:var(--amber);color:var(--amber)}
+.filters button:last-child{grid-column:span 2}
+.rank-pos{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;
+  background:var(--blue);color:#04263a;font-weight:900;font-size:.95rem;margin-right:8px;vertical-align:middle}
+.badge.started{background:var(--green);color:#06230f}
+.badge.next{background:var(--blue);color:#04263a}
+.badge.priority{background:#3a2a05;color:var(--amber);border:1px solid var(--amber)}
+.rank-badges{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex:none}
+.chart{margin-top:12px}
+.bar-track{position:relative;height:24px;background:#0a1424;border:1px solid var(--line);
+  border-radius:999px;overflow:hidden}
+.bar-fill{height:100%;border-radius:999px;background:#33507e;min-width:0;
+  transition:width .45s ease}
+.bar-fill.mid{background:var(--blue)}
+.bar-fill.high{background:var(--amber)}
+.bar-fill.top{background:var(--green)}
+.bar-tick{position:absolute;top:0;bottom:0;width:2px;background:rgba(242,246,252,.55)}
+.bar-scale{position:relative;height:1.35em;font-size:.78rem;color:var(--muted);margin-top:2px}
+.bar-scale span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.bar-scale .s0{left:0;transform:none}
+.bar-scale .s100{right:0;left:auto;transform:none}
+.chart-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px}
+.chart-meta .pct{font-weight:900;font-size:1.12rem;font-family:ui-monospace,monospace}
+.chart-meta .votes{color:var(--muted);font-size:.92rem}
+.legend{list-style:none;margin:12px 0 4px;padding:0;display:grid;gap:8px;font-size:.97rem}
+.legend li{display:flex;gap:10px;align-items:flex-start}
+.legend .dot{flex:none;width:16px;height:16px;border-radius:5px;margin-top:4px}
+.legend .dot.green{background:var(--green)} .legend .dot.amber{background:var(--amber)}
+.legend .dot.blue{background:var(--blue)} .legend .dot.grey{background:#33507e}
+.rank-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+@media(max-width:480px){.rank-summary{grid-template-columns:1fr 1fr 1fr;gap:6px}
+  .rank-summary .counter span{font-size:1.35rem}}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:10;background:rgba(10,17,31,.97);
+  border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+nav.bottom a{color:var(--text);text-decoration:none;font-weight:800;text-align:center;
+  padding:16px 2px;min-height:56px;font-size:.95rem}
+nav.bottom a:active{color:var(--green)}
+@media(min-width:720px){
+  main{padding:36px 24px 8px}
+  .filters{grid-template-columns:repeat(5,1fr)}
+  .filters button:last-child{grid-column:auto}
+  .card{padding:26px}
+  nav.bottom{display:none}
+  body{padding-bottom:24px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button:active{transform:none}.bar-fill{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Tem <span class="pt">PT-BR</span>?</h1>
+    <p class="sub">Descubra quais jogos da Steam têm <strong>português brasileiro oficial</strong>, quais estão <strong>sem PT-BR oficial</strong> — e quais já ganharam <strong>tradução de fã</strong> conferida. Sem PT-BR oficial não quer dizer que não exista tradução de fã: isso só é afirmado depois de conferir.</p>
+    <div class="chips">
+      <span class="chip"><b>59 jogos</b> conferidos na Steam</span>
+      <span class="chip">Consulta em <b>20/12/2026</b></span>
+      <span class="chip">Custo: <b>R$ 0</b> — sem assinatura</span>
+      <span class="chip">Feito pra testar <b>no celular</b></span>
+    </div>
+  </header>
+
+  <section id="testar">
+    <div class="card">
+      <h2>Testar agora</h2>
+      <p class="hint">Busca um jogo do catálogo já conferido, ou filtra pra ver só quem está sem PT-BR oficial. Toca no nome pra abrir a página dele na Steam, toca em ★ pra favoritar e, nos jogos sem PT-BR oficial, vota em “Queremos essa tradução”.</p>
+      <label for="busca">Nome do jogo</label>
+      <input id="busca" type="search" placeholder="Ex.: Persona 5, Blue Prince, Portal 2…" autocomplete="off">
+      <div class="quick" aria-label="Buscas rápidas">
+        <button type="button" data-q="Universe for Sale">Universe for Sale</button>
+        <button type="button" data-q="Blue Prince">Blue Prince</button>
+        <button type="button" data-q="Persona 5">Persona 5 Royal</button>
+        <button type="button" data-q="Portal 2">Portal 2</button>
+      </div>
+      <div class="filters" role="group" aria-label="Filtrar por situação do PT-BR">
+        <button type="button" data-filtro="todos" aria-pressed="true">Todos</button>
+        <button type="button" data-filtro="sem" aria-pressed="false">Sem PT-BR oficial</button>
+        <button type="button" data-filtro="fan" aria-pressed="false">Tradução de fã</button>
+        <button type="button" data-filtro="com" aria-pressed="false">Com PT-BR oficial</button>
+        <button type="button" data-filtro="favoritos" aria-pressed="false">★ Favoritos</button>
+      </div>
+      <div class="counters">
+        <div class="counter ok"><span id="c-ok">0</span><small>com PT-BR oficial</small></div>
+        <div class="counter fan"><span id="c-fan">0</span><small>com tradução de fã</small></div>
+        <div class="counter no"><span id="c-no">0</span><small>sem PT-BR oficial</small></div>
+      </div>
+      <ul class="games" id="lista"></ul>
+    </div>
+  </section>
+
+  <section id="enquete">
+    <div class="card">
+      <h2>Enquete: queremos essa tradução</h2>
+      <p class="hint">Estes são os jogos do catálogo que estão <strong>sem PT-BR oficial</strong> e ainda não têm tradução de fã conferida e cadastrada aqui. Vota nos que tu mais quer em português: a ordem dos mais votados é o que orienta a escolha dos próximos projetos, um de cada vez.</p>
+      <div class="notice" role="note">
+        <h3>Antes de votar, lê isso com calma</h3>
+        <p><strong>Votar é mostrar interesse, não é promessa de tradução.</strong> Nem todo jogo permite tradução de fã: alguns travam nos arquivos — o texto e as imagens ficam protegidos ou inacessíveis — e nesses casos só a tradução oficial da desenvolvedora resolve. Isso já aconteceu comigo: travei num jogo por causa das imagens e só consegui depois de muito estudo. Pode acontecer de eu tentar e não conseguir.</p>
+        <p>Se isso acontecer, eu aviso aqui com sinceridade, estudo mais um pouco e, se fizer sentido, tento entrar em contato com a desenvolvedora. <strong>Nada disso é garantido, e nenhum prazo é prometido.</strong> Prefiro ser sincero agora a criar uma expectativa e não entregar do jeito combinado — e a não me encher de tarefas que talvez nem dê pra concluir.</p>
+      </div>
+      <h3 style="margin-top:18px">Ranking dos mais votados</h3>
+      <p class="hint">O gráfico mostra a <strong>porcentagem de aprovação</strong> de cada jogo: de cada 100 pessoas que votaram, quantas escolheram aquele jogo. É assim que dá pra ter uma noção de quais projetos vêm primeiro. A ideia é traduzir tudo que eu conseguir, por partes, um de cada vez — o ranking só define a <strong>ordem</strong>, ninguém fica de fora por estar embaixo. E vale o aviso aí de cima: porcentagem alta não é promessa, porque nem todo jogo permite tradução de fã.</p>
+      <ul class="legend">
+        <li><span class="dot green"></span><span><strong>Projeto iniciado</strong> — passou bem na votação, eu aprovei e já comecei a traduzir. Esse selo só aparece quando eu marco, não é automático.</span></li>
+        <li><span class="dot blue"></span><span><strong>Possivelmente o próximo</strong> — votação alta (tipo 80–90%) e é o candidato a entrar assim que o projeto atual terminar.</span></li>
+        <li><span class="dot amber"></span><span><strong>Passou de 60%</strong> — entrou na zona de prioridade: é daí que sai o próximo projeto a começar.</span></li>
+        <li><span class="dot grey"></span><span><strong>Abaixo de 60%</strong> — por enquanto só a porcentagem, esperando mais votos pra subir na fila.</span></li>
+      </ul>
+      <div class="rank-summary" id="ranking-resumo"></div>
+      <p class="hint">Nesta prévia, teu voto fica salvo neste navegador, então o gráfico conta só este aparelho: jogo que tu votar fica com 100% e o resto com 0%, só pra tu ver o gráfico funcionando. Quando o site for publicado, os votos de todo mundo somam e a porcentagem vira a de verdade. Toca de novo no botão pra retirar o voto.</p>
+      <ul class="games" id="ranking"></ul>
+    </div>
+  </section>
+
+  <section id="favoritos">
+    <div class="card">
+      <h2>Favoritos e atalho na tela inicial</h2>
+      <p class="hint">Toca em ★ em qualquer jogo pra guardar aqui. Os favoritos ficam salvos neste navegador, pra tu lembrar onde parou sem precisar buscar de novo.</p>
+      <ul class="games" id="lista-favoritos"></ul>
+      <button type="button" class="primary" id="btn-atalho" style="margin-top:16px">Adicionar atalho na tela inicial</button>
+      <div class="status" id="status-atalho" role="status"></div>
+      <p class="hint" style="margin-top:14px">Se o botão não abrir a opção sozinho: no <strong>Android (Chrome)</strong>, toca no menu ⋮ e depois em “Adicionar à tela inicial”. No <strong>iPhone (Safari)</strong>, toca em Compartilhar e depois em “Adicionar à Tela de Início”. Aí o Tem PT-BR? abre direto do ícone, igual aplicativo, sem baixar nada.</p>
+    </div>
+  </section>
+
+  <section id="minha-lista">
+    <div class="card">
+      <h2>Verificar minha lista</h2>
+      <p class="hint">Cola um jogo por linha: nome, link da loja ou número do app (appid). Nesta versão de teste, a conferência usa o catálogo acima; jogo fora dele aparece como “ainda não conferido”, sem chute.</p>
+      <label for="manual">Teus jogos</label>
+      <textarea id="manual" placeholder="Universe for Sale&#10;https://store.steampowered.com/app/620/Portal_2/&#10;1569580"></textarea>
+      <button type="button" class="primary" id="btn-manual" style="margin-top:14px">Verificar minha lista</button>
+      <button type="button" class="ghost" id="btn-exemplo">Preencher com exemplo</button>
+      <div class="status" id="status-manual" role="status"></div>
+      <ul class="games" id="lista-manual" style="margin-top:14px"></ul>
+      <p class="hint" style="margin-top:16px"><strong>E a biblioteca inteira?</strong> A Steam só libera a lista completa com uma chave gratuita do próprio usuário. Isso já está na versão local do projeto e entra na versão publicada — aqui no celular, o teste é pelo catálogo e pela lista colada, sem instalar nada.</p>
+    </div>
+  </section>
+
+  <section id="plano">
+    <h2>Por partes, sem gastar nada</h2>
+    <p class="sub" style="font-size:1.05rem">Nada de assinar serviço sem retorno. Cada passo abaixo é gratuito, e o projeto vale como portfólio mesmo se a doação demorar.</p>
+    <ol class="steps">
+      <li><h3>Testar aqui no celular <span class="cost">R$ 0</span></h3>
+        <p>Busca, filtro, enquete com o aviso sincero, favoritos e lista colada funcionando na tela do telefone, no trabalho mesmo. Se a ideia não convencer aqui, não publica.</p></li>
+      <li><h3>GitHub + site no GitHub Pages <span class="cost">R$ 0</span></h3>
+        <p>Repositório público vira o terceiro destaque do perfil, ao lado de Universe for Sale e UniChat. O Pages hospeda o site de graça, sem domínio pago.</p></li>
+      <li><h3>Reativar o Discord parado <span class="cost">R$ 0</span></h3>
+        <p>Dois canais bastam pra começar: <strong>pedidos</strong> (“qual jogo você quer em PT-BR?”) e <strong>traduções novas</strong>, com o link da ferramenta fixado. O scanner traz a pessoa; o Discord faz ela voltar.</p></li>
+      <li><h3>Divulgar onde já tem gente <span class="cost">R$ 0</span></h3>
+        <p>Fórum da Steam só nos jogos em que a tradução ajuda de verdade (um tópico por jogo, sem spam), comunidades de tradução de fãs pedindo entradas pra lista, e um vídeo curto mostrando “minha biblioteca tem X jogos sem PT-BR oficial — vota nos que tu quer traduzidos”.</p></li>
+    </ol>
+  </section>
+
+  <section id="divulgar">
+    <div class="card">
+      <h2>Texto pronto pra divulgar</h2>
+      <p class="hint">Quando o site estiver publicado, troca o trecho entre colchetes pelo link e cola no Discord ou no fórum da Steam.</p>
+      <div class="copybox" id="texto-divulgacao">Fala, pessoal! Criei o Tem PT-BR?, uma ferramenta gratuita que mostra quais jogos da Steam têm português brasileiro oficial, quais estão sem PT-BR oficial e quais já ganharam tradução de fã conferida.
+
+É só buscar o jogo aqui: [link do site]
+
+Teu jogo favorito está sem PT-BR oficial? Vota nele na enquete “Queremos essa tradução”. No ranking dá pra ver a porcentagem de aprovação de cada jogo: quem passa de 60% entra na fila de prioridade, e quando um projeto começa ele ganha o selo “Projeto iniciado”. A ideia é traduzir tudo que eu conseguir, por partes — o ranking só define a ordem. Só um aviso sincero: votar é mostrar interesse, não é promessa — nem todo jogo permite tradução de fã, alguns travam nos arquivos e só a desenvolvedora resolve. Se eu tentar e não conseguir, aviso com sinceridade. Nada é garantido, mas a ordem dos mais votados orienta meus próximos projetos.
+
+Conhece alguma tradução de fã que ainda não está na lista? Me manda que eu adiciono, com os créditos de quem traduziu.</div>
+      <button type="button" class="primary" id="btn-copiar" style="margin-top:14px">Copiar texto</button>
+      <div class="status" id="status-copiar" role="status"></div>
+    </div>
+  </section>
+
+  <section id="fonte">
+    <div class="card">
+      <h2>De onde vêm os dados</h2>
+      <p>O idioma de cada jogo vem da página oficial dele na Steam (campo de idiomas suportados), consultada em 20/12/2026. PT-BR oficial só é marcado quando “Portuguese - Brazil” consta lá — português de Portugal não conta como brasileiro.</p>
+      <p class="hint">Dos 59 jogos conferidos: 46 têm PT-BR oficial, 1 tem tradução de fã conhecida e cadastrada (Universe for Sale) e 12 estão sem PT-BR oficial, incluindo Don’t Starve Together, que só tem português de Portugal. “Sem PT-BR oficial” não afirma que não exista tradução de fã: ela só entra aqui depois de conferida nas fontes de tradução e cadastrada com os créditos. Enquanto não conferida, o jogo fica na enquete — e nem todo jogo permite tradução de fã, como está explicado no aviso da enquete.</p>
+    </div>
+  </section>
+
+  <footer>
+    <p>Feito por <strong>Douglas S. Vieira</strong>, tradutor de jogos PT-BR —
+      <a href="https://github.com/DouglasSVieira/Universe-for-Sale-PTBR-Translation" target="_blank" rel="noopener">Universe for Sale PT-BR</a> ·
+      <a href="https://github.com/DouglasSVieira/UniChat" target="_blank" rel="noopener">UniChat</a>
+    </p>
+    <p>Projeto de fã, gratuito e sem cadastro, sem ligação com a Valve. Steam é marca da Valve Corporation.</p>
+  </footer>
+</main>
+
+<nav class="bottom" aria-label="Atalhos">
+  <a href="#testar">Testar</a>
+  <a href="#enquete">Enquete</a>
+  <a href="#favoritos">Favoritos</a>
+  <a href="#minha-lista">Minha lista</a>
+</nav>
+
+<script>
+"use strict";
+var CATALOGO = [{"appid": 620, "nome": "Portal 2", "ptbr": true, "ptpt": true, "idiomas": 27}, {"appid": 534380, "nome": "Dying Light 2 Stay Human: Reloaded Edition", "ptbr": true, "ptpt": true, "idiomas": 17}, {"appid": 1627840, "nome": "Universe For Sale", "ptbr": false, "ptpt": false, "idiomas": 8}, {"appid": 1569580, "nome": "Blue Prince", "ptbr": false, "ptpt": false, "idiomas": 1}, {"appid": 1086940, "nome": "Baldur's Gate 3", "ptbr": true, "ptpt": false, "idiomas": 15}, {"appid": 1245620, "nome": "ELDEN RING", "ptbr": true, "ptpt": false, "idiomas": 15}, {"appid": 1091500, "nome": "Cyberpunk 2077", "ptbr": true, "ptpt": false, "idiomas": 19}, {"appid": 292030, "nome": "The Witcher 3: Wild Hunt — Remastered", "ptbr": true, "ptpt": false, "idiomas": 18}, {"appid": 1174180, "nome": "Red Dead Redemption 2", "ptbr": true, "ptpt": false, "idiomas": 13}, {"appid": 990080, "nome": "Hogwarts Legacy", "ptbr": true, "ptpt": false, "idiomas": 14}, {"appid": 413150, "nome": "Stardew Valley", "ptbr": true, "ptpt": false, "idiomas": 12}, {"appid": 105600, "nome": "Terraria", "ptbr": true, "ptpt": false, "idiomas": 12}, {"appid": 367520, "nome": "Hollow Knight", "ptbr": true, "ptpt": false, "idiomas": 11}, {"appid": 1145360, "nome": "Hades", "ptbr": true, "ptpt": false, "idiomas": 11}, {"appid": 1145350, "nome": "Hades II", "ptbr": true, "ptpt": false, "idiomas": 15}, {"appid": 504230, "nome": "Celeste", "ptbr": true, "ptpt": false, "idiomas": 9}, {"appid": 391540, "nome": "Undertale", "ptbr": false, "ptpt": false, "idiomas": 2}, {"appid": 1687950, "nome": "Persona 5 Royal", "ptbr": false, "ptpt": false, "idiomas": 9}, {"appid": 1235140, "nome": "Yakuza: Like a Dragon", "ptbr": true, "ptpt": false, "idiomas": 11}, {"appid": 2072450, "nome": "Like a Dragon: Infinite Wealth", "ptbr": true, "ptpt": false, "idiomas": 11}, {"appid": 2909400, "nome": "FINAL FANTASY VII REBIRTH", "ptbr": true, "ptpt": false, "idiomas": 11}, {"appid": 742120, "nome": "DRAGON QUEST® XI: Echoes of an Elusive Age™ - Digital Edition of Light", "ptbr": false, "ptpt": false, "idiomas": 5}, {"appid": 921570, "nome": "OCTOPATH TRAVELER™", "ptbr": false, "ptpt": false, "idiomas": 9}, {"appid": 632470, "nome": "Disco Elysium - The Final Cut", "ptbr": true, "ptpt": false, "idiomas": 13}, {"appid": 753640, "nome": "Outer Wilds", "ptbr": true, "ptpt": false, "idiomas": 13}, {"appid": 653530, "nome": "Return of the Obra Dinn", "ptbr": true, "ptpt": false, "idiomas": 14}, {"appid": 646570, "nome": "Slay the Spire", "ptbr": true, "ptpt": false, "idiomas": 17}, {"appid": 2379780, "nome": "Balatro", "ptbr": true, "ptpt": false, "idiomas": 12}, {"appid": 1868140, "nome": "DAVE THE DIVER", "ptbr": true, "ptpt": false, "idiomas": 14}, {"appid": 1244090, "nome": "Sea of Stars: Sunset Edition", "ptbr": true, "ptpt": false, "idiomas": 11}, {"appid": 368340, "nome": "CrossCode", "ptbr": false, "ptpt": false, "idiomas": 5}, {"appid": 1150690, "nome": "OMORI", "ptbr": false, "ptpt": false, "idiomas": 4}, {"appid": 251570, "nome": "7 Days to Die", "ptbr": true, "ptpt": false, "idiomas": 14}, {"appid": 108600, "nome": "Project Zomboid", "ptbr": true, "ptpt": true, "idiomas": 24}, {"appid": 294100, "nome": "RimWorld", "ptbr": true, "ptpt": true, "idiomas": 24}, {"appid": 427520, "nome": "Factorio", "ptbr": true, "ptpt": true, "idiomas": 30}, {"appid": 526870, "nome": "Satisfactory", "ptbr": true, "ptpt": false, "idiomas": 13}, {"appid": 892970, "nome": "Valheim", "ptbr": true, "ptpt": false, "idiomas": 14}, {"appid": 1326470, "nome": "Sons Of The Forest", "ptbr": true, "ptpt": false, "idiomas": 16}, {"appid": 1623730, "nome": "Palworld", "ptbr": true, "ptpt": false, "idiomas": 17}, {"appid": 1966720, "nome": "Lethal Company", "ptbr": false, "ptpt": false, "idiomas": 1}, {"appid": 3241660, "nome": "R.E.P.O.", "ptbr": true, "ptpt": true, "idiomas": 21}, {"appid": 553850, "nome": "HELLDIVERS™ 2", "ptbr": true, "ptpt": true, "idiomas": 14}, {"appid": 548430, "nome": "Deep Rock Galactic", "ptbr": true, "ptpt": false, "idiomas": 17}, {"appid": 632360, "nome": "Risk of Rain 2", "ptbr": true, "ptpt": false, "idiomas": 11}, {"appid": 588650, "nome": "Dead Cells", "ptbr": true, "ptpt": true, "idiomas": 15}, {"appid": 1794680, "nome": "Vampire Survivors", "ptbr": true, "ptpt": false, "idiomas": 14}, {"appid": 1942280, "nome": "Brotato", "ptbr": true, "ptpt": false, "idiomas": 13}, {"appid": 1092790, "nome": "Inscryption", "ptbr": true, "ptpt": false, "idiomas": 12}, {"appid": 1313140, "nome": "Cult of the Lamb", "ptbr": true, "ptpt": false, "idiomas": 14}, {"appid": 322330, "nome": "Don't Starve Together", "ptbr": false, "ptpt": true, "idiomas": 12}, {"appid": 1621690, "nome": "Core Keeper", "ptbr": true, "ptpt": false, "idiomas": 13}, {"appid": 2475490, "nome": "Mouthwashing", "ptbr": true, "ptpt": true, "idiomas": 16}, {"appid": 1262350, "nome": "SIGNALIS", "ptbr": false, "ptpt": false, "idiomas": 8}, {"appid": 813230, "nome": "ANIMAL WELL", "ptbr": true, "ptpt": false, "idiomas": 11}, {"appid": 15190, "nome": "Brothers in Arms: Road to Hill 30™", "ptbr": false, "ptpt": false, "idiomas": 5}, {"appid": 271590, "nome": "Grand Theft Auto V Legacy", "ptbr": true, "ptpt": false, "idiomas": 13}, {"appid": 1462040, "nome": "FINAL FANTASY VII REMAKE INTERGRADE", "ptbr": true, "ptpt": false, "idiomas": 11}, {"appid": 1002300, "nome": "Fear & Hunger", "ptbr": false, "ptpt": false, "idiomas": 2}];
+var TRADUCOES_FA = {
+  "1627840": { autor: "Douglas S. Vieira",
+    link: "https://github.com/DouglasSVieira/Universe-for-Sale-PTBR-Translation" }
+};
+var filtroAtual = "todos";
+/* Status que o Douglas marca na mão quando aprova um projeto do ranking:
+   "iniciado" = projeto iniciado, "proximo" = possivelmente o próximo.
+   Ex.: var PROJETOS = { "1569580": "iniciado", "1687950": "proximo" }; */
+var PROJETOS = {};
+var STATUS_PROJETO = {
+  iniciado: ["started", "▶ Projeto iniciado"],
+  proximo: ["next", "Possivelmente o próximo"],
+  prioridade: ["priority", "Passou de 60% — prioridade"]
+};
+function statusDoProjeto(jogo, pct) {
+  var manual = PROJETOS[String(jogo.appid)];
+  if (manual && STATUS_PROJETO[manual]) return manual;
+  if (pct >= 60) return "prioridade";
+  return null;
+}
+
+function estadoDe(jogo) {
+  if (jogo.ptbr) return "com";
+  if (TRADUCOES_FA[String(jogo.appid)]) return "fan";
+  return "sem";
+}
+function detalheDe(jogo) {
+  var e = estadoDe(jogo);
+  if (e === "com") return "Português brasileiro oficial na Steam.";
+  if (e === "fan") return "Sem PT-BR oficial, mas tem tradução de fã gratuita e conferida (" + TRADUCOES_FA[String(jogo.appid)].autor + ").";
+  if (jogo.ptpt) return "Oficialmente só tem português de Portugal, não brasileiro. Tradução de fã ainda não conferida e cadastrada aqui — pode existir.";
+  return "Sem PT-BR oficial na Steam (" + jogo.idiomas + (jogo.idiomas === 1 ? " idioma" : " idiomas") + " no total). Tradução de fã ainda não conferida e cadastrada aqui — pode existir.";
+}
+function escapar(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function normalizar(s) {
+  return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+var SELO = { com: ["ok", "Tem PT-BR oficial"], fan: ["fan", "Tradução de fã"], sem: ["no", "Sem PT-BR oficial"], desconhecido: ["unk", "Não conferido"] };
+
+/* Votos e favoritos ficam salvos neste navegador (prévia). */
+function lerSalvos(chave) {
+  try {
+    var bruto = window.localStorage.getItem(chave);
+    var lista = bruto ? JSON.parse(bruto) : [];
+    return Array.isArray(lista) ? lista.map(Number) : [];
+  } catch (err) { return []; }
+}
+function salvar(chave, lista) {
+  try { window.localStorage.setItem(chave, JSON.stringify(lista)); } catch (err) {}
+}
+var votos = lerSalvos("tem-pt-br:votos");
+var favoritos = lerSalvos("tem-pt-br:favoritos");
+function noCatalogo(appid) {
+  return CATALOGO.some(function (j) { return j.appid === appid; });
+}
+function itemHTML(jogo, posicao) {
+  var e = jogo.estado || estadoDe(jogo);
+  var selo = SELO[e];
+  var nome = jogo.appid
+    ? '<a href="https://store.steampowered.com/app/' + jogo.appid + '/" target="_blank" rel="noopener">' + escapar(jogo.nome) + "</a>"
+    : escapar(jogo.nome);
+  if (posicao) nome = '<span class="rank-pos">' + posicao + "</span>" + nome;
+  var extra = "";
+  if (e === "fan") extra = ' <a href="' + TRADUCOES_FA[String(jogo.appid)].link + '" target="_blank" rel="noopener">Baixar a tradução</a>';
+  var acoes = "";
+  if (jogo.appid && noCatalogo(jogo.appid)) {
+    var votou = votos.indexOf(jogo.appid) !== -1;
+    var fav = favoritos.indexOf(jogo.appid) !== -1;
+    acoes = '<div class="actions">';
+    if (e === "sem") {
+      acoes += '<button type="button" class="vote" data-votar="' + jogo.appid + '" aria-pressed="' + votou + '">' +
+        (votou ? "✓ Voto registrado — queremos essa tradução" : "Queremos essa tradução") + "</button>";
+    }
+    acoes += '<button type="button" class="fav" data-favoritar="' + jogo.appid + '" aria-pressed="' + fav + '" aria-label="' +
+      (fav ? "Remover dos favoritos" : "Adicionar aos favoritos") + '">' + (fav ? "★ Favorito" : "☆ Favoritar") + "</button></div>";
+  }
+  var selos = '<span class="badge ' + selo[0] + '">' + selo[1] + "</span>";
+  var grafico = "";
+  if (jogo.grafico) {
+    var pct = jogo.grafico.pct;
+    var faixa = pct >= 90 ? "top" : pct >= 60 ? "high" : pct > 0 ? "mid" : "";
+    if (jogo.grafico.status) {
+      var st = STATUS_PROJETO[jogo.grafico.status];
+      selos = '<span class="badge ' + st[0] + '">' + st[1] + "</span>" + selos;
+    }
+    grafico = '<div class="chart">' +
+      '<div class="bar-track" role="progressbar" aria-label="Aprovação de ' + escapar(jogo.nome) +
+        '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '">' +
+      '<div class="bar-fill ' + faixa + '" style="width:' + pct + '%"></div>' +
+      '<span class="bar-tick" style="left:60%"></span><span class="bar-tick" style="left:90%"></span></div>' +
+      '<div class="bar-scale" aria-hidden="true"><span class="s0">0%</span>' +
+      '<span style="left:60%">60%</span><span style="left:90%">90%</span>' +
+      '<span class="s100">100%</span></div>' +
+      '<div class="chart-meta"><span class="pct">' + pct + '% de aprovação</span>' +
+      '<span class="votes">' + escapar(jogo.grafico.votosTexto) + "</span></div></div>";
+    selos = '<div class="rank-badges">' + selos + "</div>";
+  }
+  return "<li><div class=\"game-top\"><div class=\"game-name\">" + nome + "</div>" +
+    selos + "</div>" +
+    '<div class="detail">' + escapar(jogo.detalhe || detalheDe(jogo)) + extra + "</div>" + grafico + acoes + "</li>";
+}
+function renderizarRanking() {
+  /* Prévia: só os votos deste aparelho contam. Quem vota é 1 pessoa,
+     então jogo votado = 100% de aprovação e o resto = 0%. Publicado,
+     pct = pessoas que escolheram o jogo ÷ pessoas que votaram. */
+  var pesoStatus = { iniciado: 0, proximo: 1, prioridade: 2 };
+  var linhas = CATALOGO.filter(function (j) { return estadoDe(j) === "sem"; })
+    .map(function (j) {
+      var votou = votos.indexOf(j.appid) !== -1;
+      var pct = votou ? 100 : 0;
+      return { jogo: j, votou: votou, pct: pct, status: statusDoProjeto(j, pct) };
+    })
+    .sort(function (a, b) {
+      var pa = a.status ? pesoStatus[a.status] : 3;
+      var pb = b.status ? pesoStatus[b.status] : 3;
+      return pa - pb || b.pct - a.pct || a.jogo.nome.localeCompare(b.jogo.nome);
+    });
+  var conta = function (s) {
+    return linhas.filter(function (l) { return l.status === s; }).length;
+  };
+  document.getElementById("ranking-resumo").innerHTML =
+    '<div class="counter ok"><span>' + conta("iniciado") + "</span><small>projeto(s) iniciado(s)</small></div>" +
+    '<div class="counter fan"><span>' + (conta("proximo") + conta("prioridade")) + "</span><small>na fila de prioridade (60%+)</small></div>" +
+    '<div class="counter"><span>' + votos.length + "</span><small>voto(s) teu(s) nesta prévia</small></div>";
+  document.getElementById("ranking").innerHTML = linhas.map(function (l, i) {
+    var j = l.jogo;
+    var copia = { appid: j.appid, nome: j.nome, ptbr: j.ptbr, ptpt: j.ptpt, idiomas: j.idiomas,
+      detalhe: detalheDe(j) + (l.votou ? " Teu voto está registrado neste navegador." : " Ainda sem teu voto."),
+      grafico: { pct: l.pct, status: l.status,
+        votosTexto: l.votou ? "1 voto (neste aparelho)" : "0 votos (neste aparelho)" } };
+    return itemHTML(copia, i + 1);
+  }).join("");
+}
+function renderizarFavoritos() {
+  var lista = CATALOGO.filter(function (j) { return favoritos.indexOf(j.appid) !== -1; })
+    .sort(function (a, b) { return a.nome.localeCompare(b.nome); });
+  document.getElementById("lista-favoritos").innerHTML = lista.length
+    ? lista.map(function (j) { return itemHTML(j); }).join("")
+    : '<li><div class="detail">Nenhum favorito ainda. Toca em ☆ Favoritar num jogo da lista acima e ele aparece aqui, salvo neste navegador.</div></li>';
+}
+function renderizar() {
+  var termo = normalizar(document.getElementById("busca").value);
+  var ordem = { sem: 0, fan: 1, com: 2 };
+  var visiveis = CATALOGO.filter(function (j) {
+    var passaFiltro = filtroAtual === "todos" || estadoDe(j) === filtroAtual ||
+      (filtroAtual === "favoritos" && favoritos.indexOf(j.appid) !== -1);
+    return passaFiltro && (!termo || normalizar(j.nome).indexOf(termo) !== -1);
+  }).sort(function (a, b) {
+    return ordem[estadoDe(a)] - ordem[estadoDe(b)] || a.nome.localeCompare(b.nome);
+  });
+  document.getElementById("c-ok").textContent = CATALOGO.filter(function (j) { return estadoDe(j) === "com"; }).length;
+  document.getElementById("c-fan").textContent = CATALOGO.filter(function (j) { return estadoDe(j) === "fan"; }).length;
+  document.getElementById("c-no").textContent = CATALOGO.filter(function (j) { return estadoDe(j) === "sem"; }).length;
+  document.getElementById("lista").innerHTML = visiveis.length
+    ? visiveis.map(function (j) { return itemHTML(j); }).join("")
+    : '<li><div class="detail">' + (filtroAtual === "favoritos"
+        ? "Nenhum favorito ainda. Toca em ☆ Favoritar num jogo e ele aparece aqui."
+        : "Nenhum jogo do catálogo com esse nome. Confere a escrita ou cola o jogo em “Verificar minha lista”.") + "</div></li>";
+  renderizarRanking();
+  renderizarFavoritos();
+}
+document.getElementById("busca").addEventListener("input", renderizar);
+document.querySelectorAll("[data-filtro]").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    document.querySelectorAll("[data-filtro]").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
+    btn.setAttribute("aria-pressed", "true");
+    filtroAtual = btn.getAttribute("data-filtro");
+    renderizar();
+  });
+});
+document.querySelectorAll("[data-q]").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    document.getElementById("busca").value = btn.getAttribute("data-q");
+    renderizar();
+    document.getElementById("lista").scrollIntoView({ block: "nearest" });
+  });
+});
+
+function acharJogo(linha) {
+  var m = linha.match(/store\.steampowered\.com\/app\/(\d+)/);
+  var appid = m ? Number(m[1]) : (/^\d+$/.test(linha) ? Number(linha) : null);
+  if (appid) {
+    var porId = CATALOGO.filter(function (j) { return j.appid === appid; })[0];
+    if (porId) return porId;
+    return { appid: appid, nome: "App " + appid, estado: "desconhecido",
+      detalhe: "Ainda não está no catálogo conferido. Toca no nome pra ver os idiomas na página da Steam." };
+  }
+  var alvo = normalizar(linha);
+  var exato = CATALOGO.filter(function (j) { return normalizar(j.nome) === alvo; })[0];
+  if (exato) return exato;
+  var parcial = CATALOGO.filter(function (j) { return normalizar(j.nome).indexOf(alvo) !== -1; });
+  if (parcial.length === 1) return parcial[0];
+  return { appid: null, nome: linha, estado: "desconhecido",
+    detalhe: "Ainda não está no catálogo conferido nesta versão de teste." };
+}
+document.getElementById("btn-exemplo").addEventListener("click", function () {
+  document.getElementById("manual").value =
+    "Universe for Sale\nhttps://store.steampowered.com/app/620/Portal_2/\n1569580\nPersona 5 Royal";
+});
+document.getElementById("btn-manual").addEventListener("click", function () {
+  var linhas = document.getElementById("manual").value.split("\n")
+    .map(function (s) { return s.trim(); }).filter(Boolean);
+  var status = document.getElementById("status-manual");
+  if (!linhas.length) {
+    status.textContent = "Cola pelo menos um jogo na caixa acima — ou toca em “Preencher com exemplo”.";
+    return;
+  }
+  var vistos = {}, resultados = [];
+  linhas.forEach(function (linha) {
+    var jogo = acharJogo(linha);
+    var chave = jogo.appid || normalizar(jogo.nome);
+    if (!vistos[chave]) { vistos[chave] = true; resultados.push(jogo); }
+  });
+  var conta = function (e) {
+    return resultados.filter(function (j) { return (j.estado || estadoDe(j)) === e; }).length;
+  };
+  status.textContent = resultados.length + " jogo(s): " + conta("com") + " com PT-BR oficial, " +
+    conta("fan") + " com tradução de fã conferida, " + conta("sem") + " sem PT-BR oficial" +
+    (conta("desconhecido") ? " e " + conta("desconhecido") + " ainda não conferido(s)." : ".");
+  document.getElementById("lista-manual").innerHTML = resultados.map(function (j) { return itemHTML(j); }).join("");
+});
+
+document.getElementById("btn-copiar").addEventListener("click", function () {
+  var texto = document.getElementById("texto-divulgacao").textContent.trim();
+  var status = document.getElementById("status-copiar");
+  function ok() { status.textContent = "Texto copiado. É só colar no Discord ou no fórum."; }
+  function falhou() { status.textContent = "Não deu pra copiar automaticamente — segura o dedo no texto acima e copia manualmente."; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(texto).then(ok, falhou);
+  } else { falhou(); }
+});
+
+/* Votar e favoritar funcionam em qualquer lista da página. */
+document.addEventListener("click", function (ev) {
+  var alvo = ev.target.closest ? ev.target.closest("[data-votar],[data-favoritar]") : null;
+  if (!alvo) return;
+  if (alvo.hasAttribute("data-votar")) {
+    var appidVoto = Number(alvo.getAttribute("data-votar"));
+    votos = votos.indexOf(appidVoto) !== -1
+      ? votos.filter(function (id) { return id !== appidVoto; })
+      : votos.concat(appidVoto);
+    salvar("tem-pt-br:votos", votos);
+  } else {
+    var appidFav = Number(alvo.getAttribute("data-favoritar"));
+    favoritos = favoritos.indexOf(appidFav) !== -1
+      ? favoritos.filter(function (id) { return id !== appidFav; })
+      : favoritos.concat(appidFav);
+    salvar("tem-pt-br:favoritos", favoritos);
+  }
+  renderizar();
+  var manual = document.getElementById("lista-manual");
+  if (manual.children.length) document.getElementById("btn-manual").click();
+});
+
+/* Atalho na tela inicial: usa a opção do navegador quando ela existe. */
+var promptInstalacao = null;
+window.addEventListener("beforeinstallprompt", function (ev) {
+  ev.preventDefault();
+  promptInstalacao = ev;
+});
+document.getElementById("btn-atalho").addEventListener("click", function () {
+  var status = document.getElementById("status-atalho");
+  if (promptInstalacao) {
+    promptInstalacao["prompt"]();
+    promptInstalacao.userChoice.then(function (escolha) {
+      status.textContent = escolha.outcome === "accepted"
+        ? "Atalho criado. Agora o Tem PT-BR? abre direto do ícone na tela inicial."
+        : "Tudo bem, sem atalho por enquanto. Dá pra criar depois pelo menu do navegador, como está explicado abaixo.";
+      promptInstalacao = null;
+    });
+  } else {
+    status.textContent = "Neste navegador a opção não abriu sozinha — nesta prévia isso é normal. Usa o caminho manual explicado logo abaixo: menu do navegador, “Adicionar à tela inicial”. Na versão publicada no site próprio, o atalho abre direto por aqui.";
+  }
+});
+
+renderizar();
+</script>
+</body>
+</html>
