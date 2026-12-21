@@ -39,3 +39,38 @@ código dele fica versionado aqui no repositório, **sem nenhum segredo**
 - Rotas `/admin/*` respondem 401 sem senha/sessão válida.
 - Testar jogo e simular voto não publicam nada; aplicar correção e
   apagar voto de teste pedem confirmação explícita.
+## Fila de possíveis e revarredura (21/12/2026)
+- Botão **“⚠ Possíveis pra conferir”** no painel: lista achado que a
+  varredura não confirmou sozinha (outra edição/continuação) e correção
+  manual tua. Abre o achado, confere se é **deste jogo mesmo** e só então
+  confirma em “Aplicar correção”.
+- **“↻ Revarrer agora e publicar”**: roda a varredura nova na hora,
+  ignora o cache e publica o resultado — substitui até correção manual.
+  É o caminho pra desfazer registro errado.
+- Cache: “não encontrada”/“possível” revarre sozinho em **2 dias**;
+  achado forte/oficial vale 7 dias; correção manual do painel nunca é
+  sobrescrita sozinha.
+- Fontes da varredura: Steam oficial, GitHub (consultas separadas, 30
+  resultados cada), **guias da Steam** (só como “possível”), Workshop e
+  Nexus. Nexus respondendo vazio fica “conferindo”, nunca “conferido”.
+
+## Consertar o Fear & Hunger (registro de 21/12/2026)
+O registro manual colocou a tradução do **Fear & Hunger 2: Termina**
+(appid **2171440**) como se fosse do Fear & Hunger 1 (appid 1002300).
+Depois do Deploy do worker novo, no painel:
+1. Entra e clica em **“⚠ Possíveis pra conferir”**.
+2. No Fear & Hunger, clica em **“↻ Revarrer agora e publicar”** e confirma.
+   Ele volta pra **“Possível — conferir”** com o link do Termina rotulado
+   como achado de outro jogo — a ferramenta para de prometer o que não tem.
+3. Se quiser registrar a tradução no jogo certo: em “Aplicar correção”,
+   nome **Fear & Hunger 2: Termina**, appid **2171440**, status
+   **“Possível tradução (conferir)”** (está em andamento), link do
+   repositório, marca a confirmação e aplica.
+
+## Destravar o Steam Workshop (opcional, só o Douglas)
+Sem a chave, o Workshop fica “conferindo” com link de busca. Pra varrer
+de verdade: gera a chave gratuita em steamcommunity.com/dev/apikey e
+cola **só no painel da Cloudflare**, no Worker `tem-pt-br-ajudante`,
+como segredo/variável chamada `STEAM_API_KEY` (Settings → Variables and
+Secrets). Nunca manda a chave no chat nem coloca no código. Depois faz
+Deploy de novo.
