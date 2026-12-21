@@ -602,6 +602,7 @@ function fetchAjudante(caminho, opcoes, timeoutMs) {
   var controle = window.AbortController ? new AbortController() : null;
   var relogio = controle ? setTimeout(function () { controle.abort(); }, timeoutMs || 25000) : null;
   var opts = opcoes || {};
+  opts.cache = "no-store";
   if (controle) opts.signal = controle.signal;
   return fetch(AJUDANTE_URL + caminho, opts).then(function (r) {
     if (relogio) clearTimeout(relogio);
@@ -623,6 +624,15 @@ function estadoEfetivo(jogo) {
 
 function estadoDe(jogo) {
   var r = registroAjudante(jogo);
+  /* Mesma regra do painel, pra as duas telas concordarem sempre:
+     correção manual do Douglas (fan_source painel) decide o selo;
+     varredura automática só sobe (official/fan_found), nunca derruba
+     o catálogo conferido na mão. */
+  if (r && r.fan_source === "painel") {
+    if (r.status === "official") return "com";
+    if (r.status === "fan_found") return "fan";
+    return "sem";
+  }
   if (r && r.status === "official") return "com";
   if (jogo.ptbr) return "com";
   if (TRADUCOES_FA[String(jogo.appid)]) return "fan";
@@ -2444,7 +2454,24 @@ function processarFilaVarredura() {
 }
 
 
+/* Correções do ajudante de uma vez, na abertura: sem isso os contadores
+   dependiam de quais cartões já tinham rolado pra tela (painel dizia
+   11/7 e a página 10/8 ao mesmo tempo, 21/12). A fila por cartão
+   continua valendo pra revarredura de registro vencido. */
+function carregarCorrecoesAjudante() {
+  fetchAjudante("/statuses", {}, 20000).then(function (dados) {
+    if (!dados || !Array.isArray(dados.games)) return;
+    dados.games.forEach(function (g) {
+      var atual = ajudanteStatus[g.appid];
+      if (!atual || !atual.status) ajudanteStatus[g.appid] = g;
+    });
+    renderizar();
+    renderizarSteam();
+    renderizarManual();
+  }).catch(function () { /* sem ajudante, vale o catálogo embutido */ });
+}
 renderizar();
+carregarCorrecoesAjudante();
 buscarRanking();
 retentarVotosPendentes();
 </script>
