@@ -30,3 +30,7 @@ Votar é mostrar interesse, **não é promessa de tradução**. Nem todo jogo pe
 Feito por **Douglas S. Vieira**, tradutor de jogos PT-BR ([Universe for Sale PT-BR](https://github.com/DouglasSVieira/Universe-for-Sale-PTBR-Translation), [UniChat](https://github.com/DouglasSVieira/UniChat)).
 
 Projeto de fã, sem ligação com a Valve. Steam é marca da Valve Corporation.
+
+## Discord
+
+Entra no nosso Discord: https://discord.gg/j9z3TaqZfW
