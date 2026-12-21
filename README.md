@@ -21,7 +21,7 @@ Votar é mostrar interesse, **não é promessa de tradução**. Nem todo jogo pe
 ## De onde vêm os dados
 
 - Idiomas de cada jogo: página oficial da loja Steam (`supported_languages`). PT-BR só é marcado se “Portuguese - Brazil” constar lá.
-- Tradução de fã só é afirmada depois de conferida nas principais fontes (GitHub, Nexus, Steam, sites de tradução e Discord), com link para baixar.
+- Tradução de fã só é afirmada depois de conferida, com link para baixar. A varredura automática tenta Steam oficial, GitHub, guias da Steam, Workshop e Nexus; fonte que não termina fica marcada "conferindo", nunca como conferida — e "não encontrada na varredura" não quer dizer que não existe.
 
 ## Como usar
 

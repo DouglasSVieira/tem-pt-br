@@ -571,6 +571,11 @@ function registroAjudante(jogo) {
 }
 function fontesPendentes(r) {
   var fontes = r && r.evidence && r.evidence.sources;
+  if (fontes) { // registro antigo marcava Nexus "ok" com consulta cega
+    var achados = (r.evidence.findings || []);
+    if (fontes.nexus === "ok" && !achados.some(function (f) { return f.source === "nexus"; })) fontes = Object.assign({}, fontes, { nexus: "checking" });
+    if (!fontes.guides) fontes = Object.assign({}, fontes, { guides: "checking" });
+  }
   if (!fontes) return [];
   return ["steam", "github", "guides", "workshop", "nexus"].filter(function (f) {
     return fontes[f] && fontes[f] !== "ok";
@@ -687,7 +692,7 @@ function detalheDe(jogo) {
       " (Steam, GitHub, guias da Steam, Workshop e Nexus, pelo ajudante) — isso não prova que não exista; " +
       "se tu conhecer uma, manda pelo pedido de jogo com os créditos de quem traduziu."
     : "Tradução de fã não encontrada na varredura de 20/12/2026 " +
-      "(GitHub, Nexus Mods, Steam, sites de tradução e comunidades) — isso não prova que não exista; " +
+      "(conferência manual da época nas fontes principais) — isso não prova que não exista; " +
       "se tu conhecer uma, manda pelo pedido de jogo com os créditos de quem traduziu.";
   if (notaEspecial) return "Sem PT-BR oficial na Steam. " + notaEspecial;
   if (jogo.ptpt) return "Oficialmente só tem português de Portugal, não brasileiro. " + varredura;
