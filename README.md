@@ -1,10 +1,12 @@
 # Tem PT-BR?
 
+**👉 Abra o site: https://douglassvieira.github.io/tem-pt-br/** — gratuito, sem baixar nada, direto no celular ou no PC.
+
 Descubra quais jogos têm **português brasileiro** na Steam, quais não têm PT-BR oficial — e quais já ganharam **tradução de fã**.
 
 Gratuito, sem cadastro, tema escuro, fonte grande e feito para abrir no celular ou no PC, direto no navegador, sem baixar nada.
 
-> Projeto em desenvolvimento. Ainda não está aberto ao público.
+> Projeto em desenvolvimento e aberto ao público: já dá para consultar o catálogo e votar na enquete.
 
 ## O que tem aqui
 
@@ -21,9 +23,9 @@ Votar é mostrar interesse, **não é promessa de tradução**. Nem todo jogo pe
 - Idiomas de cada jogo: página oficial da loja Steam (`supported_languages`). PT-BR só é marcado se “Portuguese - Brazil” constar lá.
 - Tradução de fã só é afirmada depois de conferida nas principais fontes (GitHub, Nexus, Steam, sites de tradução e Discord), com link para baixar.
 
-## Como rodar
+## Como usar
 
-É um site de arquivo único: abra o `index.html` no navegador. Nada para instalar.
+Abra o site https://douglassvieira.github.io/tem-pt-br/ no navegador do celular ou do PC. Não precisa baixar nem instalar nada.
 
 ## Créditos
 
