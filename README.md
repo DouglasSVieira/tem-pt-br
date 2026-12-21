@@ -25,7 +25,7 @@ Votar é mostrar interesse, **não é promessa de tradução**. Nem todo jogo pe
 
 ## Como usar
 
-Abra o site https://douglassvieira.github.io/tem-pt-br/ no navegador do celular ou do PC. Não precisa baixar nem instalar nada.
+Abra o site pelo link no topo desta página, no navegador do celular ou do PC. Não precisa baixar nem instalar nada.
 
 ## Créditos
 
