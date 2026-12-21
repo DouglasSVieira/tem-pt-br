@@ -1,5 +1,12 @@
 # Painel privado do Douglas — Tem PT-BR?
 
+## Endereço do painel (só o Douglas)
+https://tem-pt-br-ajudante.cavalhero608.workers.dev/painel
+
+Abre esse endereço e entra com a tua senha. Sem a senha, a pessoa só vê a tela de entrar — não vê lista completa, votos nem funções do painel.
+
+> Aviso sincero: este repositório é público, então quem fuçar o código consegue ver este endereço. Ele não fica no README principal nem no site público, mas o endereço sozinho não abre nada: a proteção de verdade é a senha, que não está escrita aqui nem no código.
+
 ## Como funciona (e por que não fica no GitHub Pages)
 O site público roda no GitHub Pages, que é público: qualquer arquivo
 colocado lá pode ser aberto por qualquer pessoa. Senha só no navegador
