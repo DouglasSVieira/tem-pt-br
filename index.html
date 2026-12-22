@@ -265,8 +265,8 @@ nav.bottom a:active{color:var(--green)}
       </div>
       <div class="counters">
         <div class="counter ok"><span id="c-ok">83</span><small>com PT-BR oficial</small></div>
-        <div class="counter fan"><span id="c-fan">11</span><small>com tradução de fã</small></div>
-        <div class="counter no"><span id="c-no">7</span><small>sem PT-BR oficial</small></div>
+        <div class="counter fan"><span id="c-fan">10</span><small>com tradução de fã</small></div>
+        <div class="counter no"><span id="c-no">8</span><small>sem PT-BR oficial</small></div>
       </div>
       <p class="resultado-busca" id="resultado-busca" role="status"></p>
       <p class="hint" id="ordem-lista" style="margin:4px 0 12px"></p>
@@ -331,7 +331,29 @@ nav.bottom a:active{color:var(--green)}
 
 
 
-  <section id="favoritos">
+  <section id="perfil"><h2>👤 Meu perfil (opcional)</h2>
+<p class="hint">Cria uma continha rápida pra salvar favoritos e votos, ou continua como <strong>convidado anônimo</strong> — voto de convidado conta normal, só não fica salvo no perfil. Sem e-mail: guarda tua senha, porque não tem recuperação — se esquecer, cria outra conta.</p>
+<div id="perfil-status" role="status"></div>
+<div id="perfil-form">
+<label>Nome de usuário <input id="perfil-nome" autocomplete="username" placeholder="Ex.: jogador123"></label>
+<label>Senha <input id="perfil-senha" type="password" autocomplete="current-password" placeholder="mínimo 4 caracteres"></label>
+<label>Emoji do perfil <input id="perfil-emoji" value="🎮" maxlength="8"></label>
+<label>Foto (link https, opcional) <input id="perfil-foto" type="url" placeholder="https://..."></label>
+<button type="button" class="primary" id="btn-criar-conta">Criar conta</button>
+<button type="button" id="btn-entrar">Entrar</button>
+<button type="button" id="btn-convidado">Continuar como convidado</button>
+</div>
+<div id="perfil-logado" hidden><p id="perfil-resumo"></p>
+<label>Emoji do perfil <input id="perfil-emoji-logado" maxlength="8"></label>
+<label>Foto (link https, opcional) <input id="perfil-foto-logado" type="url" placeholder="https://..."></label>
+<button type="button" id="btn-salvar-perfil">Salvar emoji/foto</button>
+<button type="button" id="btn-sincronizar">Sincronizar favoritos e votos</button>
+<button type="button" id="btn-sair">Sair</button></div>
+<h3>💡 Sugestões pra ferramenta</h3>
+<textarea id="sugestao-texto" placeholder="Sugestão de melhoria do perfil ou da ferramenta"></textarea>
+<button type="button" class="primary" id="btn-sugestao">Enviar sugestão</button>
+<div id="sugestao-status" role="status"></div></section>
+<section id="favoritos">
     <div class="card">
       <h2>Favoritos e atalho na tela inicial</h2>
       <p class="hint">Toca em ★ em qualquer jogo pra guardar. Os favoritos ficam salvos neste navegador e aparecem no filtro <strong>★ Favoritos</strong> da busca, lá em cima — é a mesma lista, sem duplicar aqui embaixo.</p>
@@ -408,11 +430,11 @@ nav.bottom a:active{color:var(--green)}
   <section id="fonte">
     <div class="card">
       <h2>De onde vêm os dados</h2>
-      <p class="hint">Resumo: dos <span id="f-total">101</span> jogos conferidos, <strong><span id="f-ok">83</span> têm PT-BR oficial, <span id="f-fan">11</span> têm tradução de fã verificável e <span id="f-no">7</span> estão sem PT-BR oficial</strong> (números calculados do catálogo e das correções do ajudante, atualizam sozinhos). O idioma vem da página oficial de cada jogo na Steam.</p>
+      <p class="hint">Resumo: dos <span id="f-total">101</span> jogos conferidos, <strong><span id="f-ok">83</span> têm PT-BR oficial, <span id="f-fan">10</span> têm tradução de fã verificável e <span id="f-no">8</span> estão sem PT-BR oficial</strong> (números calculados do catálogo e das correções do ajudante, atualizam sozinhos). O idioma vem da página oficial de cada jogo na Steam.</p>
       <details class="guide"><summary>Como funciona: fontes e varredura em detalhe</summary>
       <p>O idioma de cada jogo vem da página oficial dele na Steam (campo de idiomas suportados), consultada em 20/12/2026. PT-BR oficial só é marcado quando “Portuguese - Brazil” consta lá — português de Portugal não conta como brasileiro. Os jogos da tua lista de desejos ou biblioteca vêm da fonte oficial da Steam (Steam Web API) e são cruzados com esse catálogo aqui no teu navegador; como a lista de desejos só traz os números dos jogos, o nome de quem está fora do catálogo também vem da fonte oficial da Steam. Jogo fora do catálogo com appid tem nome e idiomas conferidos nessa mesma fonte oficial, direto no navegador; só fica “não conferido” se a Steam não devolver os dados ou se tu colar só o nome, sem appid — sem chute em nenhum caso.</p>
       <p class="hint"><strong>Varredura automática de tradução de fã:</strong> pra qualquer jogo sem PT-BR oficial com appid — do catálogo, da tua biblioteca, da lista de desejos ou da lista colada — o <strong>ajudante do site</strong> (um programinha gratuito na Cloudflare, feito pra isso) confere pelo servidor a <strong>Steam oficial</strong> (PT-BR oficial?), o <strong>GitHub</strong>, os <strong>guias da Steam</strong> (achado em guia entra como possível, pra conferência), o <strong>Steam Workshop</strong> e o <strong>Nexus Mods</strong>. Achou tradução forte de alguém: ele <strong>guarda o link e a fonte, muda o status do jogo pra todo mundo e o jogo sai da enquete</strong>. Achado duvidoso (outra edição, continuação) fica como <strong>possível</strong>, sem trocar o selo sozinho. Não achou: fica “não encontrada na varredura” com a data e o estado de cada fonte — <strong>nunca afirma que não existe</strong>. Fonte que não responde ou fica “conferindo” (o Workshop, por exemplo, enquanto a chave da Steam não estiver no ajudante) entra com o <strong>link de busca pronto</strong> no cartão. O status guardado vale por 7 dias e depois é revarrido. Busca só pelo nome, sem appid, não passa pelo ajudante: caça no GitHub direto pelo navegador, com links pras outras fontes. Os votos também contam pelo ajudante (um por jogo por aparelho, só com um código embaralhado do aparelho), o ranking público mostra só o top 10 real; a lista completa fica só no painel privado do Douglas, fora desta página.</p>
-      <p class="hint">Dos <span id="d-total">101</span> jogos conferidos: <strong><span id="d-ok">83</span> têm PT-BR oficial</strong> (o Tavern Legends entrou nessa lista: ganhou PT-BR oficial na atualização 1.1, de 13/12/2026), <strong><span id="d-fan">11</span> têm tradução de fã verificável</strong> — <span id="d-lista-fa">Blue Prince, Brothers in Arms: Road to Hill 30, CrossCode, Defilade, Don’t Starve Together, Fear &amp; Hunger, OMORI, Persona 5 Royal, SIGNALIS, Undertale e Universe for Sale</span>, cada um com link, estado e ressalvas no cartão do jogo — e <strong><span id="d-no">7</span> estão sem PT-BR oficial e com tradução de fã não encontrada na varredura</strong>, incluindo o Foxhole, que só tem português de Portugal. “Não encontrada na varredura” não afirma que não exista: só afirma que ela não apareceu no GitHub, no Nexus Mods, na Steam, nos sites de tradução e nas comunidades consultadas — se tu conhecer uma, manda pelo pedido de jogo com os créditos.</p>
+      <p class="hint">Dos <span id="d-total">101</span> jogos conferidos: <strong><span id="d-ok">83</span> têm PT-BR oficial</strong> (o Tavern Legends entrou nessa lista: ganhou PT-BR oficial na atualização 1.1, de 13/12/2026), <strong><span id="d-fan">10</span> têm tradução de fã verificável</strong> — <span id="d-lista-fa">Blue Prince, Brothers in Arms: Road to Hill 30, CrossCode, Defilade, Don’t Starve Together, OMORI, Persona 5 Royal, SIGNALIS, Undertale e Universe for Sale</span>, cada um com link, estado e ressalvas no cartão do jogo — e <strong><span id="d-no">8</span> estão sem PT-BR oficial e com tradução de fã não encontrada na varredura</strong>, incluindo o Foxhole, que só tem português de Portugal. “Não encontrada na varredura” não afirma que não exista: só afirma que ela não apareceu no GitHub, no Nexus Mods, na Steam, nos sites de tradução e nas comunidades consultadas — se tu conhecer uma, manda pelo pedido de jogo com os créditos.</p>
       <p class="hint">Um cuidado com edição: o <strong>Dragon Quest XI</strong> do catálogo é o XI original, e a tradução de fã completa que existe é só do <strong>XI S Definitive Edition</strong> — ela não traduz o XI original, por isso ele continua marcado como sem PT-BR e segue na enquete, com esse aviso no cartão dele.</p>
       </details>
     </div>
@@ -798,6 +820,8 @@ function itemHTML(jogo, posicao) {
           : votou ? "✓ Voto contado pelo ajudante — queremos essa tradução"
           : "Queremos essa tradução") + "</button>";
     }
+    acoes += '<button type="button" data-pesquisar="' + jogo.appid +
+      '" data-pesquisar-nome="' + escapar(jogo.nome) + '">🔎 Procurar tradução agora</button>';
     if (noCatalogo(jogo.appid)) {
       acoes += '<button type="button" class="fav" data-favoritar="' + jogo.appid + '" aria-pressed="' + fav + '" aria-label="' +
         (fav ? "Remover dos favoritos" : "Adicionar aos favoritos") + '">' + (fav ? "★ Favorito" : "☆ Favoritar") + "</button>";
@@ -1782,6 +1806,12 @@ document.addEventListener("click", function (ev) {
     enfileirarVarredura(reconferirBtn.getAttribute("data-reconferir"), true);
     return;
   }
+  var pesquisarBtn = ev.target.closest ? ev.target.closest("[data-pesquisar]") : null;
+  if (pesquisarBtn) {
+    pesquisarTraducaoAgora(pesquisarBtn.getAttribute("data-pesquisar"),
+      pesquisarBtn.getAttribute("data-pesquisar-nome"));
+    return;
+  }
   var reconferirAjBtn = ev.target.closest ? ev.target.closest("[data-ajudante-reconferir]") : null;
   if (reconferirAjBtn) {
     enfileirarAjudante(reconferirAjBtn.getAttribute("data-ajudante-reconferir"),
@@ -1904,6 +1934,8 @@ function conteudoAjudanteHTML(appid, nome) {
       (dataAjudante(r.checked_at) ? " em <strong>" + dataAjudante(r.checked_at) + "</strong>" : "") +
       ". O link ficou guardado no ajudante, o selo do jogo mudou e ele <strong>saiu da enquete</strong>. " +
       "Confere se serve pra tua versão/edição antes de baixar — completude não é garantida pela busca.</p>" +
+      (/^https:\/\//.test(r.fan_link || "")
+        ? '<p><a href="' + escapar(r.fan_link) + '" target="_blank" rel="noopener"><strong>⬇ Abrir / baixar a tradução de fã</strong></a></p>' : "") +
       achadosHTML(r) + fontesHTML(r) + linksEvidenciaHTML(r, nome, appid);
   }
   if (r && r.status === "official") {
@@ -1963,6 +1995,41 @@ function atualizarPaineisAjudante(appid) {
     el.innerHTML = conteudoAjudanteHTML(appid, el.getAttribute("data-ajudante-nome") || "");
   });
 }
+/* Clique do usuário no jogo: o pesquisador fura a fila e busca na
+   hora (sem esperar os outros cartões). Achou tradução forte, o link
+   aparece linkado no cartão e o status vale pra todo mundo. */
+function pesquisarTraducaoAgora(appid, nome) {
+  appid = Number(appid);
+  if (!appid || !nome) return;
+  ajudanteFila = ajudanteFila.filter(function (i) { return i.appid !== appid; });
+  ajudanteStatus[appid] = { carregando: true, nome: nome };
+  atualizarPaineisAjudante(appid);
+  var painel = document.querySelector('[data-ajudante="' + appid + '"]');
+  if (painel) painel.scrollIntoView({ block: "center", behavior: "smooth" });
+  var tentar = function (n) {
+    return fetchAjudante("/status?appid=" + appid + "&name=" + encodeURIComponent(nome) + "&prioridade=1", {}, 30000)
+      .catch(function (e) {
+        if (n >= 2) throw e;
+        return new Promise(function (r) { setTimeout(r, 1500 * (n + 1)); })
+          .then(function () { return tentar(n + 1); });
+      });
+  };
+  tentar(0).then(function (dados) {
+    if (dados && dados.status) {
+      ajudanteStatus[appid] = dados;
+      renderizar(); renderizarSteam(); renderizarManual();
+      if (dados.status === "fan_found" || dados.status === "official") buscarRanking();
+      var p2 = document.querySelector('[data-ajudante="' + appid + '"]');
+      if (p2) p2.scrollIntoView({ block: "center", behavior: "smooth" });
+    } else {
+      ajudanteStatus[appid] = { erro: true, nome: nome };
+      atualizarPaineisAjudante(appid);
+    }
+  }).catch(function () {
+    ajudanteStatus[appid] = { erro: true, nome: nome };
+    atualizarPaineisAjudante(appid);
+  });
+}
 function enfileirarAjudante(appid, nome, forcar) {
   appid = Number(appid);
   if (!appid || !nome) return;
@@ -1983,7 +2050,17 @@ function processarFilaAjudante() {
     if (!item) { ajudanteRodando = false; return; }
     ajudanteStatus[item.appid] = { carregando: true, nome: item.nome };
     atualizarPaineisAjudante(item.appid);
-    fetchAjudante("/status?appid=" + item.appid + "&name=" + encodeURIComponent(item.nome), {}, 30000)
+    /* Auto-recuperação: se o pesquisador não responder, tenta de novo
+       sozinho (3 vezes, espera crescente) antes de mostrar erro. */
+    var tentarStatus = function (tentativa) {
+      return fetchAjudante("/status?appid=" + item.appid + "&name=" + encodeURIComponent(item.nome), {}, 30000)
+        .catch(function (e) {
+          if (tentativa >= 2) throw e;
+          return new Promise(function (r) { setTimeout(r, 2000 * (tentativa + 1)); })
+            .then(function () { return tentarStatus(tentativa + 1); });
+        });
+    };
+    tentarStatus(0)
       .then(function (dados) {
         if (dados && dados.status) {
           ajudanteStatus[item.appid] = dados;
@@ -2480,5 +2557,21 @@ carregarCorrecoesAjudante();
 buscarRanking();
 retentarVotosPendentes();
 </script>
-</body>
+<script>
+(function(){var API="https://tem-pt-br-ajudante.cavalhero608.workers.dev";var $=function(id){return document.getElementById(id)};
+function token(){return localStorage.getItem("tem-pt-br:token")||""}
+function mostrar(u){$("perfil-form").hidden=!!u;$("perfil-logado").hidden=!u;if(u){$("perfil-status").textContent=u.emoji+" Olá, "+u.username+"!";$("perfil-resumo").textContent="⭐ "+u.favorites.length+" favoritos salvos • 🗳️ "+u.votes.length+" votos salvos";$("perfil-emoji").value=u.emoji||"🎮";$("perfil-foto").value=u.photo||"";$("perfil-emoji-logado").value=u.emoji||"🎮";$("perfil-foto-logado").value=u.photo||""}}
+async function api(path,opts){opts=opts||{};opts.headers=Object.assign({"Content-Type":"application/json"},token()?{Authorization:"Bearer "+token()}:{});var r=await fetch(API+path,opts);var d=await r.json();if(!r.ok)throw new Error(d.error||"erro");return d}
+async function entrar(criar){try{var d=await api(criar?"/auth/register":"/auth/login",{method:"POST",body:JSON.stringify({username:$("perfil-nome").value,password:$("perfil-senha").value,emoji:$("perfil-emoji").value,photo:$("perfil-foto").value})});localStorage.setItem("tem-pt-br:token",d.token);mostrar(d.user);await sincronizar()}catch(e){$("perfil-status").textContent=e.message}}
+async function sincronizar(){if(!token())return;try{var fav=JSON.parse(localStorage.getItem("tem-pt-br:favoritos")||"[]");var vot=JSON.parse(localStorage.getItem("tem-pt-br:votos")||"[]");var d=await api("/auth/sync",{method:"POST",body:JSON.stringify({favorites:fav.map(function(a){return{appid:a}}),votes:vot.map(function(a){return{appid:a}})})});mostrar(d.user);$("perfil-status").textContent+=" Favoritos e votos sincronizados."}catch(e){}}
+$("btn-criar-conta").onclick=function(){entrar(true)};$("btn-entrar").onclick=function(){entrar(false)};
+$("btn-convidado").onclick=function(){$("perfil-status").textContent="Modo convidado anônimo: pode usar e votar normalmente.";$("perfil-form").hidden=true};
+$("btn-sair").onclick=function(){localStorage.removeItem("tem-pt-br:token");mostrar(null);$("perfil-status").textContent="Você saiu. Pode continuar como convidado."};
+$("btn-sincronizar").onclick=sincronizar;
+$("btn-salvar-perfil").onclick=async function(){try{var d=await api("/auth/profile",{method:"POST",body:JSON.stringify({emoji:$("perfil-emoji-logado").value,photo:$("perfil-foto-logado").value})});mostrar(d.user);$("perfil-status").textContent+=" Perfil salvo."}catch(e){$("perfil-status").textContent=e.message}};
+$("btn-sugestao").onclick=async function(){try{await api("/suggestions",{method:"POST",body:JSON.stringify({text:$("sugestao-texto").value})});$("sugestao-status").textContent="Sugestão enviada, obrigado!";$("sugestao-texto").value=""}catch(e){$("sugestao-status").textContent=e.message}};
+if(token())api("/auth/me").then(function(d){mostrar(d.user)}).catch(function(){localStorage.removeItem("tem-pt-br:token")});
+setInterval(sincronizar,30000);
+})();
+</script></body>
 </html>

@@ -98,19 +98,35 @@ export function hasOfficialPtBr(supportedLanguages) {
 }
 
 // ---------- fontes ----------
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+// Auto-recuperação (pedido do Douglas 22/12): nenhuma fonte pode travar a
+// varredura. Timeout sempre (padrão 8s) e 1 nova tentativa com espera curta
+// em falha de rede, limite (429) ou erro do servidor (5xx). Fonte que mesmo
+// assim não responde vira "error"/"checking" no cartão — nunca derruba o resto.
 async function fetchJson(url, opts = {}) {
-  const { timeoutMs, ...rest } = opts;
-  const r = await fetch(url, {
-    ...rest,
-    signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : rest.signal,
-    headers: { "User-Agent": "tem-pt-br (Douglas S. Vieira)", ...(opts.headers || {}) },
-  });
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return r.json();
+  const { timeoutMs = 8000, ...rest } = opts;
+  let ultimoErro;
+  for (let tentativa = 0; tentativa < 2; tentativa++) {
+    try {
+      const r = await fetch(url, {
+        ...rest,
+        signal: AbortSignal.timeout(timeoutMs),
+        headers: { "User-Agent": "tem-pt-br (Douglas S. Vieira)", ...(opts.headers || {}) },
+      });
+      if (r.ok) return r.json();
+      ultimoErro = new Error(`HTTP ${r.status}`);
+      if (r.status !== 429 && r.status < 500) throw ultimoErro;
+    } catch (e) {
+      ultimoErro = e;
+      if (e && /^HTTP (?!429|5)/.test(String(e.message))) throw e;
+    }
+    if (tentativa === 0) await dormir(700);
+  }
+  throw ultimoErro;
 }
 
 async function scanSteamOfficial(appid) {
-  const data = await fetchJson(`https://store.steampowered.com/api/appdetails?appids=${appid}&l=brazilian`);
+  const data = await fetchJson(`https://store.steampowered.com/api/appdetails?appids=${appid}&l=brazilian`, { timeoutMs: 6000 });
   const entry = data?.[String(appid)];
   if (!entry?.success) return { source: "steam", state: "error" };
   return {
@@ -142,7 +158,7 @@ export async function scanGitHub(name) {
     try {
       const data = await fetchJson(
         `https://api.github.com/search/repositories?q=${encodeURIComponent(query)}&per_page=30`,
-        { headers: { Accept: "application/vnd.github+json" }, timeoutMs: 10000 }
+        { headers: { Accept: "application/vnd.github+json" }, timeoutMs: 6000 }
       );
       algumaOk = true;
       for (const repo of data.items || []) {
@@ -219,7 +235,7 @@ export async function scanWorkshop(env, appid, name) {
     search_text: "português tradução pt-br", filetype: "0",
     return_short_description: "true",
   });
-  const data = await fetchJson(`https://api.steampowered.com/IPublishedFileService/QueryFiles/v1/?${params}`);
+  const data = await fetchJson(`https://api.steampowered.com/IPublishedFileService/QueryFiles/v1/?${params}`, { timeoutMs: 6000 });
   const files = data?.response?.publishedfiledetails || [];
   const findings = files.map((f) => ({
     source: "workshop",
@@ -242,7 +258,7 @@ export async function scanNexus(name) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ query, variables: { term: `*${name}*` } }),
-      timeoutMs: 8000,
+      timeoutMs: 6000,
     });
     const nodes = data?.data?.mods?.nodes || [];
     // Auditoria 21/12: a consulta do Nexus responde lista vazia mesmo
@@ -274,22 +290,24 @@ async function scanGame(env, appid, name, persist = true) {
     if (steam.state === "ok") { officialPtBr = steam.officialPtBr; realName = steam.name || name; }
   } catch { sources.steam = "error"; }
 
+  // Fontes em paralelo: antes era uma atrás da outra e uma fonte lenta
+  // segurava a varredura inteira até a página desistir ("pesquisador caiu").
+  const [ghR, guidesR, workshopR, nexusR] = await Promise.allSettled([
+    scanGitHub(realName), scanSteamGuides(appid, realName),
+    scanWorkshop(env, appid, realName), scanNexus(realName),
+  ]);
   const findings = [];
-  try {
-    const gh = await scanGitHub(realName);
-    findings.push(...gh.findings);
-    sources.github = gh.complete ? "ok" : "checking";
-  } catch { sources.github = "error"; }
-
-  const guides = await scanSteamGuides(appid, realName);
+  if (ghR.status === "fulfilled") {
+    findings.push(...ghR.value.findings);
+    sources.github = ghR.value.complete ? "ok" : "checking";
+  } else sources.github = "error";
+  const guides = guidesR.status === "fulfilled" ? guidesR.value : { state: "checking", findings: [] };
   sources.guides = guides.state;
   findings.push(...guides.findings);
-
-  const workshop = await scanWorkshop(env, appid, realName).catch(() => ({ state: "error", findings: [] }));
+  const workshop = workshopR.status === "fulfilled" ? workshopR.value : { state: "error", findings: [] };
   sources.workshop = workshop.state;
   findings.push(...(workshop.findings || []));
-
-  const nexus = await scanNexus(realName);
+  const nexus = nexusR.status === "fulfilled" ? nexusR.value : { state: "checking", findings: [] };
   sources.nexus = nexus.state;
   findings.push(...nexus.findings);
 
@@ -321,7 +339,7 @@ function cors(request) {
   return {
     "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
     "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type,X-Admin-Key",
+    "Access-Control-Allow-Headers": "Content-Type,X-Admin-Key,Authorization",
     "Content-Type": "application/json; charset=utf-8",
   };
 }
@@ -359,6 +377,100 @@ async function isAdmin(request, env) {
   if (!m || Number(m[1]) < Date.now()) return false;
   return timingSafeEqual(m[2], await sessionSignature(env, m[1]));
 }
+
+async function ensureUserTables(env){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL, pass_hash TEXT NOT NULL, salt TEXT NOT NULL, emoji TEXT DEFAULT '🎮', photo TEXT DEFAULT '', created_at TEXT, last_seen TEXT)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_items (user_id INTEGER, kind TEXT, appid INTEGER, name TEXT, PRIMARY KEY(user_id,kind,appid))").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS suggestions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, text TEXT, created_at TEXT)").run();
+}
+async function passHash(password,salt){let h=salt+":"+password;for(let i=0;i<5000;i++)h=await sha256(h);return h}
+async function userToken(env,id){const exp=Date.now()+1000*60*60*24*30;const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.ADMIN_KEY||"tem-pt-br"),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const sig=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode("user:"+id+":"+exp));return id+"."+exp+"."+[...new Uint8Array(sig)].map(b=>b.toString(16).padStart(2,"0")).join("")}
+async function authUser(request,env){const m=(request.headers.get("Authorization")||"").match(/^Bearer (\d+)\.(\d+)\.([0-9a-f]+)$/);if(!m||Number(m[2])<Date.now())return null;const exp=m[2];const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.ADMIN_KEY||"tem-pt-br"),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const sig=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode("user:"+m[1]+":"+exp));const hex=[...new Uint8Array(sig)].map(b=>b.toString(16).padStart(2,"0")).join("");if(!timingSafeEqual(m[3],hex))return null;return await env.DB.prepare("SELECT id,username,emoji,photo,created_at,last_seen FROM users WHERE id=?1").bind(Number(m[1])).first()}
+async function userPayload(env,u){const {results}=await env.DB.prepare("SELECT kind,appid,name FROM user_items WHERE user_id=?1 ORDER BY kind,name").bind(u.id).all();return {id:u.id,username:u.username,emoji:u.emoji,photo:u.photo,favorites:results.filter(r=>r.kind==="favorite"),votes:results.filter(r=>r.kind==="vote")}}
+const PANEL_USERS_SCRIPT=`<section class="card" id="usuarios-card"><h2>👥 Usuários e sugestões</h2><p class="hint" id="usuarios-resumo">Carregando…</p><ul id="usuarios-lista"></ul><h3>Sugestões</h3><ul id="sugestoes-lista"></ul></section><script>
+function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}async function carregarUsuarios(){try{let r=await fetch('/admin/users');let d=await r.json();document.getElementById('usuarios-resumo').textContent=d.total+' usuário(s) com conta';window._usuarios=d.users;document.getElementById('usuarios-lista').innerHTML=d.users.map(u=>'<li><b>'+esc(u.emoji)+' '+esc(u.username)+'</b> — ⭐ '+u.favorites+' favoritos, 🗳️ '+u.votes+' votos <button onclick="editarUsuario('+u.id+')">Editar perfil</button> <button class="danger" onclick="apagarUsuario('+u.id+')">Apagar</button></li>').join('')||'<li>Nenhum ainda</li>';let s=await (await fetch('/admin/suggestions')).json();document.getElementById('sugestoes-lista').innerHTML=s.suggestions.map(x=>'<li><b>'+esc(x.username)+':</b> '+esc(x.text)+'</li>').join('')||'<li>Nenhuma ainda</li>'}catch(e){document.getElementById('usuarios-resumo').textContent='Erro ao carregar usuários'}}
+async function editarUsuario(id){let u=(window._usuarios||[]).find(x=>x.id===id)||{};let n=prompt('Nome do usuário',u.username||'');if(!n)return;let e=prompt('Emoji',u.emoji||'🎮');await fetch('/admin/user-update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,username:n,emoji:e})});carregarUsuarios()}
+async function apagarUsuario(id){if(!confirm('Apagar este usuário?'))return;await fetch('/admin/user-delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,confirm:true})});carregarUsuarios()}
+carregarUsuarios();</script>`;
+
+
+const PANEL_BUTTONS_SCRIPT = `<section class="card" id="botoes-card"><h2>🎛️ Traduções — só botões</h2>
+<p class="hint">Sem digitar nada: toca no botão do jogo e a ferramenta pública atualiza sincronizada na hora. <strong>Atualizar</strong> = pesquisador revarre e publica. <strong>Tirar</strong> = remove a tradução e o jogo volta pra enquete.</p>
+<div class="row" id="botoes-filtros">
+<button data-bf="todos">Todos</button><button data-bf="fan_found">Tradução de fã</button><button data-bf="possible">Possíveis</button><button data-bf="not_found_in_scan">Sem tradução</button><button data-bf="official">PT-BR oficial</button>
+</div><p id="botoes-msg" role="status"></p><ul id="botoes-lista"><li>Carregando…</li></ul></section>
+<script>
+(function(){
+var filtro="todos",jogos=[];
+function esc2(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+var rot={official:"PT-BR oficial",fan_found:"Tradução de fã",possible:"Possível — conferir",not_found_in_scan:"Sem tradução encontrada"};
+function desenhar(){
+ var lista=jogos.filter(function(g){return filtro==="todos"||g.status===filtro});
+ document.getElementById("botoes-lista").innerHTML=lista.map(function(g){
+  return "<li><strong>"+esc2(g.name)+"</strong> <span class='badge'>"+esc2(rot[g.status]||g.status)+"</span>"+
+  (g.fan_link?'<br><a href="'+esc2(g.fan_link)+'" target="_blank" rel="noopener">Abrir tradução</a>':"")+
+  '<div class="row">'+
+  '<button data-acao="update" data-appid="'+g.appid+'" data-nome="'+esc2(g.name)+'">🔄 Atualizar</button>'+
+  '<button data-acao="confirm" data-appid="'+g.appid+'" data-nome="'+esc2(g.name)+'">✅ Confirmar tradução</button>'+
+  '<button data-acao="possible" data-appid="'+g.appid+'" data-nome="'+esc2(g.name)+'">⚠ Possível</button>'+
+  '<button class="danger" data-acao="remove" data-appid="'+g.appid+'" data-nome="'+esc2(g.name)+'">🗑 Tirar tradução</button>'+
+  '<button data-acao="official" data-appid="'+g.appid+'" data-nome="'+esc2(g.name)+'">🇧🇷 PT-BR oficial</button>'+
+  "</div></li>"}).join("")||"<li>Nenhum jogo neste filtro.</li>";
+ document.querySelectorAll("#botoes-lista [data-acao]").forEach(function(b){b.onclick=function(){agir(b)}});
+}
+async function carregar(){
+ try{var r=await fetch("/admin/overview");var d=await r.json();jogos=d.games||[];desenhar()}
+ catch(e){document.getElementById("botoes-lista").innerHTML="<li>Erro ao carregar.</li>"}
+}
+async function agir(b){
+ var acao=b.dataset.acao,nome=b.dataset.nome;
+ var texto={update:"revarrer e publicar",confirm:"confirmar a tradução",possible:"marcar como possível",remove:"TIRAR a tradução (volta pra enquete)",official:"marcar PT-BR oficial"}[acao];
+ if(!confirm(nome+": "+texto+"? Vale pra ferramenta pública na hora."))return;
+ b.disabled=true;document.getElementById("botoes-msg").textContent="Aplicando em "+nome+"…";
+ try{
+  var r=await fetch("/admin/translation-action",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({appid:Number(b.dataset.appid),name:nome,action:acao,confirm:true})});
+  var d=await r.json();if(!r.ok)throw new Error(d.error||("HTTP "+r.status));
+  document.getElementById("botoes-msg").innerHTML="✅ <strong>"+esc2(d.name||nome)+"</strong> → "+esc2(rot[d.status]||d.status)+
+   " — já sincronizado na ferramenta pública."+(d.fan_link?' <a href="'+esc2(d.fan_link)+'" target="_blank" rel="noopener">Abrir tradução</a>':"");
+  await carregar();if(window.carregarTudo)carregarTudo();
+ }catch(e){document.getElementById("botoes-msg").textContent="Não foi: "+e.message;b.disabled=false}
+}
+document.querySelectorAll("#botoes-filtros [data-bf]").forEach(function(b){b.onclick=function(){filtro=b.dataset.bf;desenhar()}});
+// Douglas só botões: esconde o formulário de digitar correção/teste.
+["aplicar","testar"].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display="none";
+ document.querySelectorAll('[data-ir="'+id+'"]').forEach(function(b){b.style.display="none"})});
+carregar();
+})();
+</script>`;
+
+
+const PANEL_TEST_SCRIPT = `<section class="card" id="testes-card"><h2>🧪 Área de testes (isolada)</h2>
+<p class="hint">Testa aqui sem mexer na ferramenta dos usuários: nada é gravado, nenhum voto/perfil/tradução real muda. <strong>Desfazer tudo</strong> volta ao zero.</p>
+<div class="row">
+<button data-teste="voto">🗳️ Testar votação</button>
+<button data-teste="perfil">👤 Testar perfil</button>
+<button data-teste="busca">🔎 Testar busca/pesquisador</button>
+<button data-teste="traducao">🎛️ Testar tirar/atualizar</button>
+</div>
+<div class="row"><button id="teste-desfazer" class="danger">↩️ Desfazer tudo / zerar testes</button></div>
+<pre id="teste-saida">Nenhum teste rodado ainda.</pre></section>
+<script>
+(function(){
+var estado={votos:0,favoritos:[],perfil:null,traducao:"fan_found"};
+var saida=document.getElementById("teste-saida");
+function mostrar(t){saida.textContent=t}
+var testes={
+ voto:function(){estado.votos++;mostrar("✅ Votação (simulada): Fear & Hunger iria para "+estado.votos+" voto(s) no ranking de teste. Ranking real NÃO mudou.")},
+ perfil:function(){estado.perfil={nome:"jogador_teste",emoji:"🎮"};estado.favoritos=["Portal 2","Blue Prince"];mostrar("✅ Perfil (simulado): 🎮 jogador_teste, favoritos "+estado.favoritos.join(", ")+", voto salvo no perfil. Nenhuma conta real criada.")},
+ busca:async function(){mostrar("🔎 Conferindo pesquisador (só leitura)…");try{var r=await fetch("/health");var d=await r.json();mostrar("✅ Pesquisador respondeu: "+JSON.stringify(d).slice(0,300)+" — leitura apenas, nada gravado.")}catch(e){mostrar("⚠ Pesquisador não respondeu agora ("+e.message+"). Nenhum dado real foi tocado.")}},
+ traducao:function(){estado.traducao=estado.traducao==="fan_found"?"not_found_in_scan":"fan_found";mostrar("✅ Botões (simulado): tradução de teste agora está '"+estado.traducao+"'. Na ferramenta real, só muda quando tu usa os botões acima e confirma.")}
+};
+document.querySelectorAll("[data-teste]").forEach(function(b){b.onclick=function(){testes[b.dataset.teste]()}});
+document.getElementById("teste-desfazer").onclick=function(){estado={votos:0,favoritos:[],perfil:null,traducao:"fan_found"};mostrar("↩️ Tudo desfeito: testes zerados, ferramenta dos usuários intacta.")};
+})();
+</script>`;
+
 const LOGIN_HTML = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Painel — Tem PT-BR?</title>
@@ -391,7 +503,26 @@ function normalizarEvidencia(ev) {
   return e;
 }
 
+// Roda sozinho pelo Cron Trigger da Cloudflare (ex.: a cada 6h): revarre
+// os jogos vencidos em lote pequeno, sem ninguém abrir a página e sem
+// sobrescrever correção manual do painel. Falha num jogo não para os outros.
+export async function autoRescanStale(env, limite = 5) {
+  const { results } = await env.DB.prepare(
+    `SELECT appid,name,status,fan_source,checked_at FROM games
+     WHERE COALESCE(fan_source,'') <> 'painel' ORDER BY checked_at ASC LIMIT 50`
+  ).all();
+  const vencidos = results.filter((r) => Date.now() - Date.parse(r.checked_at) >= freshMs(r)).slice(0, limite);
+  let feitos = 0;
+  for (const jogo of vencidos) {
+    try { await scanGame(env, jogo.appid, jogo.name, true); feitos++; } catch { /* próximo */ }
+  }
+  return { vencidos: vencidos.length, revarridos: feitos };
+}
+
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(autoRescanStale(env).catch(() => {}));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { headers: cors(request) });
@@ -404,6 +535,19 @@ export default {
         const origin = request.headers.get("Origin") || "";
         if (origin && origin !== url.origin) return json(request, { error: "origem inválida" }, 403);
       }
+      // Saúde do pesquisador: monitoramento externo confere aqui. Se o
+      // banco responder, está de pé; mostra última varredura e quantos
+      // jogos estão vencidos esperando revarredura automática.
+      if (url.pathname === "/health" && request.method === "GET") {
+        const total = await env.DB.prepare("SELECT COUNT(*) AS n, MAX(checked_at) AS ultima FROM games").first();
+        const vencidos = await env.DB.prepare(
+          "SELECT COUNT(*) AS n FROM games WHERE COALESCE(fan_source,'') <> 'painel' AND checked_at < ?1"
+        ).bind(new Date(Date.now() - 2 * DIA_MS).toISOString()).first();
+        return json(request, { ok: true, service: "tem-pt-br ajudante", versao: "2026-12-22-resiliencia",
+          agora: new Date().toISOString(), jogos: total.n, ultima_varredura: total.ultima,
+          vencidos: vencidos.n, workshop_com_chave: Boolean(env.STEAM_API_KEY) });
+      }
+
       // Todas as correções guardadas de uma vez (só leitura, não varre
       // nada): a página pública carrega isso na abertura e os contadores
       // nascem iguais aos do painel, sem depender de rolar os cartões.
@@ -477,7 +621,7 @@ export default {
       // O HTML completo, os dados e as funções só saem depois do login.
       if (url.pathname === "/painel" && request.method === "GET") {
         if (!(await isAdmin(request, env))) return new Response(LOGIN_HTML, { status: 401, headers: htmlHeaders });
-        return new Response(PAINEL_HTML, { headers: htmlHeaders });
+        return new Response(PAINEL_HTML.replace("</main>",PANEL_BUTTONS_SCRIPT+PANEL_TEST_SCRIPT+PANEL_USERS_SCRIPT+"</main>"), { headers: htmlHeaders });
       }
       if (url.pathname === "/painel/login" && request.method === "POST") {
         const form = await request.formData().catch(() => null);
@@ -549,6 +693,41 @@ export default {
         return json(request, { ...record, evidence: JSON.parse(record.evidence || "{}"), published: true });
       }
 
+
+      // Só botões no painel: tirar/atualizar/confirmar tradução sem
+      // digitar nome, appid nem link — usa o registro guardado e
+      // sincroniza na ferramenta pública na hora (mesmo banco).
+      if (url.pathname === "/admin/translation-action" && request.method === "POST") {
+        if (!(await isAdmin(request, env))) return json(request, { error: "senha inválida" }, 401);
+        const body = await request.json();
+        if (!body.confirm || !body.appid) return json(request, { error: "confirmação e appid são obrigatórios" }, 400);
+        const appid = Number(body.appid);
+        const row = await env.DB.prepare("SELECT * FROM games WHERE appid=?1").bind(appid).first();
+        const name = (row && row.name) || body.name || "";
+        if (!name) return json(request, { error: "jogo ainda não conhecido pelo ajudante" }, 404);
+        if (body.action === "update") { // atualizar = revarrer e publicar
+          const record = await scanGame(env, appid, name, true);
+          return json(request, { ok: true, action: "update", ...record,
+            evidence: JSON.parse(record.evidence || "{}"), published: true });
+        }
+        const mapa = { remove: "not_found_in_scan", confirm: "fan_found",
+          possible: "possible", official: "official" };
+        const status = mapa[body.action];
+        if (!status) return json(request, { error: "ação inválida" }, 400);
+        const fanLink = body.action === "remove" || body.action === "official"
+          ? null : ((row && row.fan_link) || body.fan_link || null);
+        if (status === "fan_found" && !fanLink) {
+          return json(request, { error: "sem link guardado pra confirmar — usa Atualizar primeiro" }, 409);
+        }
+        const now = new Date().toISOString();
+        await env.DB.prepare(
+          `INSERT INTO games (appid,name,status,fan_link,fan_source,fan_title,evidence,checked_at)
+           VALUES (?1,?2,?3,?4,'painel',?5,'{"manual":true,"botoes":true}',?6)
+           ON CONFLICT(appid) DO UPDATE SET name=?2,status=?3,fan_link=?4,fan_source='painel',fan_title=?5,evidence='{"manual":true,"botoes":true}',checked_at=?6`
+        ).bind(appid, name, status, fanLink, (row && row.fan_title) || name, now).run();
+        return json(request, { ok: true, action: body.action, appid, name, status, fan_link: fanLink, published: true });
+      }
+
       // Limpeza do voto de teste: só apaga se for o ÚNICO voto do jogo.
       if (url.pathname === "/admin/clear-test-vote" && request.method === "POST") {
         if (!(await isAdmin(request, env))) return json(request, { error: "senha inválida" }, 401);
@@ -563,6 +742,33 @@ export default {
         return json(request, { ok: true, deleted: 1, total_votes: total.n });
       }
 
+
+      await ensureUserTables(env);
+      if (url.pathname === "/stats" && request.method === "GET") {
+        const u=await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first();
+        const v=await env.DB.prepare("SELECT COUNT(*) AS n FROM votes").first();
+        return json(request,{users:u.n,total_votes:v.n});
+      }
+      if ((url.pathname==="/auth/register"||url.pathname==="/auth/login")&&request.method==="POST"){
+        const b=await request.json();const username=String(b.username||"").trim().slice(0,40);const password=String(b.password||"");
+        if(!/^[A-Za-z0-9_.-]{3,40}$/.test(username)||password.length<4)return json(request,{error:"nome só com letras, números, _ . - (3+) e senha com 4+ caracteres"},400);
+        if(url.pathname.endsWith("register")){
+          const salt=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,"0")).join("");
+          try{await env.DB.prepare("INSERT INTO users(username,pass_hash,salt,emoji,photo,created_at,last_seen) VALUES(?1,?2,?3,?4,?5,?6,?6)").bind(username,await passHash(password,salt),salt,String(b.emoji||"🎮").replace(/[<>&"']/g,"").slice(0,8),(/^https:\/\//.test(String(b.photo||""))?String(b.photo).slice(0,500):""),new Date().toISOString()).run()}catch(e){return json(request,{error:"esse nome já existe, tenta entrar"},409)}
+        }
+        const u=await env.DB.prepare("SELECT * FROM users WHERE username=?1").bind(username).first();
+        if(!u||!timingSafeEqual(u.pass_hash,await passHash(password,u.salt)))return json(request,{error:"nome ou senha não conferem"},401);
+        await env.DB.prepare("UPDATE users SET last_seen=?1 WHERE id=?2").bind(new Date().toISOString(),u.id).run();
+        return json(request,{ok:true,token:await userToken(env,u.id),user:await userPayload(env,u)});
+      }
+      if(url.pathname==="/auth/me"&&request.method==="GET"){const u=await authUser(request,env);if(!u)return json(request,{error:"não logado"},401);return json(request,{user:await userPayload(env,u)})}
+      if(url.pathname==="/auth/profile"&&request.method==="POST"){const u=await authUser(request,env);if(!u)return json(request,{error:"não logado"},401);const b=await request.json();await env.DB.prepare("UPDATE users SET emoji=?1,photo=?2 WHERE id=?3").bind(String(b.emoji||u.emoji).replace(/[<>&"']/g,"").slice(0,8),(/^https:\/\//.test(String(b.photo??u.photo))?String(b.photo??u.photo).slice(0,500):""),u.id).run();const nu=await env.DB.prepare("SELECT * FROM users WHERE id=?1").bind(u.id).first();return json(request,{ok:true,user:await userPayload(env,nu)})}
+      if(url.pathname==="/auth/sync"&&request.method==="POST"){const u=await authUser(request,env);if(!u)return json(request,{error:"não logado"},401);const b=await request.json();await env.DB.prepare("DELETE FROM user_items WHERE user_id=?1").bind(u.id).run();for(const [kind,list] of [["favorite",b.favorites||[]],["vote",b.votes||[]]])for(const it of list.slice(0,500))await env.DB.prepare("INSERT OR IGNORE INTO user_items(user_id,kind,appid,name) VALUES(?1,?2,?3,?4)").bind(u.id,kind,Number(it.appid||it),String(it.name||it.appid||it).slice(0,120)).run();return json(request,{ok:true,user:await userPayload(env,u)})}
+      if(url.pathname==="/suggestions"&&request.method==="POST"){const b=await request.json();const text=String(b.text||"").trim().slice(0,1000);if(text.length<3)return json(request,{error:"escreve a sugestão"},400);const u=await authUser(request,env);await env.DB.prepare("INSERT INTO suggestions(user_id,username,text,created_at) VALUES(?1,?2,?3,?4)").bind(u?u.id:null,u?u.username:"convidado",text,new Date().toISOString()).run();return json(request,{ok:true})}
+      if(url.pathname==="/admin/users"&&request.method==="GET"){if(!(await isAdmin(request,env)))return json(request,{error:"senha inválida"},401);const {results}=await env.DB.prepare("SELECT u.id,u.username,u.emoji,u.photo,u.created_at,u.last_seen,SUM(CASE WHEN i.kind='favorite' THEN 1 ELSE 0 END) favorites,SUM(CASE WHEN i.kind='vote' THEN 1 ELSE 0 END) votes FROM users u LEFT JOIN user_items i ON i.user_id=u.id GROUP BY u.id ORDER BY u.id DESC").all();return json(request,{total:results.length,users:results})}
+      if(url.pathname==="/admin/suggestions"&&request.method==="GET"){if(!(await isAdmin(request,env)))return json(request,{error:"senha inválida"},401);const {results}=await env.DB.prepare("SELECT * FROM suggestions ORDER BY id DESC LIMIT 100").all();return json(request,{suggestions:results})}
+      if(url.pathname==="/admin/user-update"&&request.method==="POST"){if(!(await isAdmin(request,env)))return json(request,{error:"senha inválida"},401);const b=await request.json();await env.DB.prepare("UPDATE users SET username=?1,emoji=?2 WHERE id=?3").bind(String(b.username).slice(0,40),String(b.emoji||"🎮").slice(0,8),Number(b.id)).run();return json(request,{ok:true})}
+      if(url.pathname==="/admin/user-delete"&&request.method==="POST"){if(!(await isAdmin(request,env)))return json(request,{error:"senha inválida"},401);const b=await request.json();if(!b.confirm)return json(request,{error:"confirmação obrigatória"},400);await env.DB.prepare("DELETE FROM user_items WHERE user_id=?1").bind(Number(b.id)).run();await env.DB.prepare("DELETE FROM users WHERE id=?1").bind(Number(b.id)).run();return json(request,{ok:true})}
       return json(request, { ok: true, service: "tem-pt-br ajudante" });
     } catch (err) {
       return json(request, { error: "falha interna", detail: String(err?.message || err) }, 500);
