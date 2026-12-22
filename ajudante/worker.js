@@ -381,12 +381,428 @@ async function isAdmin(request, env) {
 async function ensureUserTables(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL, pass_hash TEXT NOT NULL, salt TEXT NOT NULL, emoji TEXT DEFAULT '🎮', photo TEXT DEFAULT '', created_at TEXT, last_seen TEXT)").run();
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_items (user_id INTEGER, kind TEXT, appid INTEGER, name TEXT, PRIMARY KEY(user_id,kind,appid))").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)").run();
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS suggestions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, text TEXT, created_at TEXT)").run();
 }
 async function passHash(password,salt){let h=salt+":"+password;for(let i=0;i<5000;i++)h=await sha256(h);return h}
 async function userToken(env,id){const exp=Date.now()+1000*60*60*24*30;const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.ADMIN_KEY||"tem-pt-br"),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const sig=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode("user:"+id+":"+exp));return id+"."+exp+"."+[...new Uint8Array(sig)].map(b=>b.toString(16).padStart(2,"0")).join("")}
 async function authUser(request,env){const m=(request.headers.get("Authorization")||"").match(/^Bearer (\d+)\.(\d+)\.([0-9a-f]+)$/);if(!m||Number(m[2])<Date.now())return null;const exp=m[2];const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.ADMIN_KEY||"tem-pt-br"),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const sig=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode("user:"+m[1]+":"+exp));const hex=[...new Uint8Array(sig)].map(b=>b.toString(16).padStart(2,"0")).join("");if(!timingSafeEqual(m[3],hex))return null;return await env.DB.prepare("SELECT id,username,emoji,photo,created_at,last_seen FROM users WHERE id=?1").bind(Number(m[1])).first()}
 async function userPayload(env,u){const {results}=await env.DB.prepare("SELECT kind,appid,name FROM user_items WHERE user_id=?1 ORDER BY kind,name").bind(u.id).all();return {id:u.id,username:u.username,emoji:u.emoji,photo:u.photo,favorites:results.filter(r=>r.kind==="favorite"),votes:results.filter(r=>r.kind==="vote")}}
+
+// ---------- feedback da Karine (22/12): sugestoes na busca + resumo ----------
+// Douglas controla pelo painel, so com botoes: sugestoes ao digitar,
+// completar com a Steam e modo resumo+"saiba mais". Padrao: tudo ligado.
+const SETTINGS_DEFAULT = { sugestoes: true, steam: true, resumo: true, top100: true, minhaLista: true, lancamentos: true };
+async function ensureSettings(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)").run();
+}
+async function getSettings(env) {
+  await ensureSettings(env);
+  const { results } = await env.DB.prepare("SELECT key,value FROM settings").all();
+  const out = { ...SETTINGS_DEFAULT };
+  for (const r of results) if (r.key in out) out[r.key] = r.value !== "0";
+  return out;
+}
+async function setSetting(env, key, value) {
+  if (!(key in SETTINGS_DEFAULT)) throw new Error("configuração desconhecida");
+  await ensureSettings(env);
+  await env.DB.prepare(
+    "INSERT INTO settings (key,value) VALUES (?1,?2) ON CONFLICT(key) DO UPDATE SET value=?2"
+  ).bind(key, value ? "1" : "0").run();
+  return getSettings(env);
+}
+function editDistance(a, b) {
+  if (Math.abs(a.length - b.length) > 3) return 99;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+// Palavras de franquias/jogos conhecidos: corrige erro de escrita palavra
+// a palavra ("cau of dute 2" -> "call of duty 2") antes de buscar na Steam.
+const VOCAB_BUSCA = ["call","duty","counter","strike","grand","theft","auto","resident","evil",
+  "silent","hill","final","fantasy","dragon","quest","monster","hunter","dark","souls","elden",
+  "ring","witcher","cyberpunk","hollow","knight","stardew","valley","terraria","portal","persona",
+  "royal","blue","prince","fear","hunger","undertale","deltarune","omori","signalis","crosscode",
+  "brothers","arms","universe","sale","dead","cells","hades","celeste","balatro","factorio",
+  "rimworld","valheim","palworld","terraria","mortal","kombat","street","fighter","tekken",
+  "assassin","creed","far","cry","tomb","raider","god","war","spider","batman","arkham",
+  "fallout","skyrim","elder","scrolls","diablo","warcraft","starcraft","age","empires",
+  "civilization","cities","skylines","planet","zoo","coaster","euro","truck","simulator",
+  "farming","fishing","hunting","racing","football","manager","sniper","elite","squad",
+  "helldivers","deep","rock","galactic","lethal","company","phasmophobia","dead","by","daylight",
+  "rainbow","six","siege","apex","legends","overwatch","valorant","fortnite","pubg","rust",
+  "ark","survival","evolved","dayz","project","zomboid","dwarfs","dwarf","fortress"];
+const APELIDOS_BUSCA = { cod: "call of duty", gta: "grand theft auto", cs: "counter strike",
+  cs2: "counter strike 2", rdr2: "red dead redemption 2", fh: "fear hunger" };
+// So appids conferidos na Steam entram aqui (reserva se a Steam nao responder).
+const CONHECIDOS_BUSCA = {
+  "call of duty": { appid: 2620, name: "Call of Duty®" },
+  "call of duty 2": { appid: 2630, name: "Call of Duty® 2" },
+};
+export function corrigirTermoBusca(bruto) {
+  const termo = normalize(bruto);
+  if (APELIDOS_BUSCA[termo]) return APELIDOS_BUSCA[termo];
+  const tokens = termo.split(" ").filter(Boolean);
+  let mudou = false;
+  const corrigidos = tokens.map((t) => {
+    if (t.length < 3 || /^\d+$/.test(t) || VOCAB_BUSCA.includes(t)) return t;
+    let melhor = null, dist = 99;
+    for (const v of VOCAB_BUSCA) {
+      if (v[0] !== t[0]) continue;
+      const d = editDistance(t, v);
+      if (d < dist) { dist = d; melhor = v; }
+    }
+    if (melhor && dist <= 2) { mudou = true; return melhor; }
+    return t;
+  });
+  return mudou ? corrigidos.join(" ") : termo;
+}
+async function steamSuggestions(term) {
+  const data = await fetchJson(
+    `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(term)}&l=brazilian&cc=BR`,
+    { timeoutMs: 5000 }
+  );
+  return (data.items || [])
+    .filter((i) => i && i.id && i.name && (i.type === "app" || !i.type))
+    .slice(0, 10)
+    .map((i) => ({ appid: Number(i.id), name: String(i.name) }));
+}
+export async function sugestoesBusca(env, bruto) {
+  const settings = await getSettings(env);
+  const termo = normalize(bruto).slice(0, 60);
+  if (!settings.sugestoes || termo.length < 2) return { settings, suggestions: [] };
+  const corrigido = corrigirTermoBusca(termo);
+  const termos = [...new Set([termo, corrigido])];
+  let itens = [];
+  if (settings.steam) {
+    const lotes = await Promise.all(termos.map((t) =>
+      steamSuggestions(t).then((r) => r.map((x) => ({ ...x, corrected: t !== termo })))
+        .catch(() => [])));
+    itens = lotes.flat();
+  }
+  // Reserva conhecida: mesmo se a Steam nao responder, a correcao aparece.
+  for (const t of termos) {
+    const k = CONHECIDOS_BUSCA[t];
+    if (k) itens.push({ ...k, corrected: t !== termo });
+  }
+  const vistos = new Set();
+  const pontuar = (x) => {
+    const nome = normalize(x.name);
+    if (nome === corrigido) return 0;
+    if (nome.startsWith(corrigido)) return 1;
+    if (nome.split(" ").some((w) => w.startsWith(termo))) return 2;
+    if (nome.includes(corrigido)) return 3;
+    return 4 + editDistance(corrigido, nome);
+  };
+  const suggestions = itens
+    .filter((x) => { if (vistos.has(x.appid)) return false; vistos.add(x.appid); return true; })
+    .sort((a, b) => pontuar(a) - pontuar(b) || a.name.localeCompare(b.name))
+    .slice(0, 8);
+  return { settings, query: termo, corrected: corrigido !== termo ? corrigido : null, suggestions };
+}
+
+// ---------- top 100 Steam (pedido do Douglas 22/12) ----------
+// Catalogo deixa de ser so biblioteca/desejos: entra tambem o top 100
+// por jogadores simultaneos da Steam, atualizado pelo ajudante com
+// cache no D1. Idiomas sao conferidos em lotes (limite de subrequests
+// do Cloudflare): jogo ainda sem idioma conferido vai com ptbr:null e
+// a pagina mostra "conferindo", nunca "sem PT-BR" sem conferir.
+export function parseTop100Ranks(data) {
+  const ranks = data?.response?.ranks || data?.ranks || [];
+  return ranks.slice(0, 100).map((r, i) => ({
+    appid: Number(r.appid),
+    top100: { rank: Number(r.rank) || i + 1,
+      current: Number(r.concurrent_in_game) || 0,
+      peak: Number(r.peak_in_game) || 0 },
+  })).filter((x) => x.appid > 0);
+}
+export function mergeTop100(base, top) {
+  const porId = new Map((base || []).map((g) => [Number(g.appid), { ...g }]));
+  for (const g of top || []) {
+    const atual = porId.get(Number(g.appid));
+    if (atual) atual.top100 = g.top100;
+    else porId.set(Number(g.appid), { ...g });
+  }
+  return [...porId.values()];
+}
+function idiomasInfo(supported) {
+  const s = normalize(String(supported || "").replace(/<[^>]+>/g, " "));
+  return {
+    ptbr: hasOfficialPtBr(supported),
+    ptpt: s.includes("portuguese portugal") || s.includes("portugues portugal") ||
+      (s.includes("portuguese") && !s.includes("portuguese brazil")),
+    idiomas: String(supported || "").replace(/<[^>]+>/g, ",").split(",").map((x) => x.trim()).filter(Boolean).length,
+  };
+}
+async function ensureTop100(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS top100_cache (id INTEGER PRIMARY KEY, payload TEXT, updated_at TEXT)").run();
+}
+async function lerTop100Cache(env) {
+  await ensureTop100(env);
+  const row = await env.DB.prepare("SELECT payload,updated_at FROM top100_cache WHERE id=1").first();
+  if (!row?.payload) return null;
+  try { return JSON.parse(row.payload); } catch { return null; }
+}
+export async function getTop100(env, opts = {}) {
+  const settings = await getSettings(env);
+  if (!settings.top100 && !opts.admin) {
+    return { enabled: false, games: [], conferidos: 0, updated_at: null,
+      source: "Steam — top 100 por jogadores simultâneos" };
+  }
+  const cache = await lerTop100Cache(env);
+  const idade = cache?.updated_at ? Date.now() - Date.parse(cache.updated_at) : Infinity;
+  const incompleto = !cache || (cache.games || []).some((g) => g.ptbr === null || !g.nome);
+  if (cache && idade < 6 * 60 * 60 * 1000 && !incompleto && !opts.force) {
+    return { enabled: true, ...cache };
+  }
+  let ranks;
+  try {
+    const data = await fetchJson(
+      "https://api.steampowered.com/ISteamChartsService/GetGamesByConcurrentPlayers/v1/",
+      { timeoutMs: 8000 });
+    ranks = parseTop100Ranks(data);
+    if (!ranks.length) throw new Error("ranking vazio");
+  } catch (e) {
+    if (cache) return { enabled: true, ...cache, stale: true };
+    throw e;
+  }
+  const antigos = new Map((cache?.games || []).map((g) => [Number(g.appid), g]));
+  const games = ranks.map((r) => {
+    const antigo = antigos.get(r.appid);
+    return antigo && antigo.nome
+      ? { ...antigo, top100: r.top100 }
+      : { appid: r.appid, nome: antigo?.nome || "", ptbr: null, ptpt: false,
+          idiomas: 0, top100: r.top100 };
+  });
+  // Enriquecer em lote pequeno por chamada; o cron e o botao do painel
+  // completam os proximos lotes sem estourar subrequests.
+  const faltam = games.filter((g) => g.ptbr === null || !g.nome).slice(0, opts.lote || 24);
+  for (let i = 0; i < faltam.length; i += 8) {
+    await Promise.all(faltam.slice(i, i + 8).map(async (g) => {
+      try {
+        const data = await fetchJson(
+          `https://store.steampowered.com/api/appdetails?appids=${g.appid}&l=brazilian&filters=basic,supported_languages`,
+          { timeoutMs: 6000 });
+        const entry = data?.[String(g.appid)];
+        if (entry?.success && entry.data) {
+          g.nome = entry.data.name || g.nome;
+          Object.assign(g, idiomasInfo(entry.data.supported_languages));
+        }
+      } catch { /* fica conferindo, proximo lote tenta de novo */ }
+    }));
+  }
+  const payload = { games, updated_at: new Date().toISOString(),
+    conferidos: games.filter((g) => g.ptbr !== null && g.nome).length,
+    source: "Steam — top 100 por jogadores simultâneos" };
+  await ensureTop100(env);
+  await env.DB.prepare(
+    "INSERT INTO top100_cache (id,payload,updated_at) VALUES (1,?1,?2) ON CONFLICT(id) DO UPDATE SET payload=?1,updated_at=?2"
+  ).bind(JSON.stringify(payload), payload.updated_at).run();
+  return { enabled: true, ...payload };
+}
+
+// ---------- lançamentos Steam + lista do usuário (pedido 22/12) ----------
+// Lançamentos recentes da loja Steam (featuredcategories/new_releases),
+// cache de 7 dias no D1: o cron de 6h só busca de novo quando passa uma
+// semana (ou completa lote de idiomas). Jogo lançado hoje aparece na
+// busca/catálogo, com voto/favorito normais; idioma não conferido vai
+// ptbr:null = "conferindo", nunca "sem PT-BR" sem conferir.
+export function parseLancamentos(data) {
+  const itens = data?.new_releases?.items || [];
+  const vistos = new Set(); const out = [];
+  for (const i of itens) {
+    const appid = Number(i?.id);
+    if (!appid || vistos.has(appid)) continue;
+    vistos.add(appid);
+    out.push({ appid, nome: String(i.name || ""), ptbr: null, ptpt: false,
+      idiomas: 0, lancamento: true });
+  }
+  return out;
+}
+// Desejos + biblioteca do usuário numa lista só, sem repetir: jogo nas
+// duas aparece uma vez, com as duas origens marcadas.
+export function mesclarListasUsuario(desejos, biblioteca) {
+  const porId = new Map(); let repetidos = 0;
+  const juntar = (lista, origem) => {
+    for (const g of lista || []) {
+      const appid = Number(g.appid); if (!appid) continue;
+      const atual = porId.get(appid);
+      if (atual) { repetidos++; if (!atual.origens.includes(origem)) atual.origens.push(origem); }
+      else porId.set(appid, { ...g, appid, origens: [origem] });
+    }
+  };
+  juntar(desejos, "desejos"); juntar(biblioteca, "biblioteca");
+  const games = [...porId.values()];
+  return { games, desejos: (desejos || []).length,
+    biblioteca: (biblioteca || []).length, repetidos, total: games.length };
+}
+async function ensureLancamentos(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS lancamentos_cache (id INTEGER PRIMARY KEY, payload TEXT, updated_at TEXT)").run();
+}
+async function lerLancamentosCache(env) {
+  await ensureLancamentos(env);
+  const row = await env.DB.prepare("SELECT payload,updated_at FROM lancamentos_cache WHERE id=1").first();
+  if (!row?.payload) return null;
+  try { return JSON.parse(row.payload); } catch { return null; }
+}
+export async function getLancamentos(env, opts = {}) {
+  const settings = await getSettings(env);
+  if (!settings.lancamentos && !opts.admin) {
+    return { enabled: false, games: [], conferidos: 0, updated_at: null,
+      source: "Steam — lançamentos recentes da loja" };
+  }
+  const cache = await lerLancamentosCache(env);
+  const buscadoEm = cache?.fetched_at ? Date.parse(cache.fetched_at) : 0;
+  const semanaPassou = Date.now() - buscadoEm >= 7 * DIA_MS;
+  const incompleto = !cache || (cache.games || []).some((g) => g.ptbr === null || !g.nome);
+  if (cache && !semanaPassou && !incompleto && !opts.force) {
+    return { enabled: true, ...cache };
+  }
+  let games = cache?.games || [];
+  let fetched_at = cache?.fetched_at || null;
+  if (!cache || semanaPassou || opts.force) {
+    try {
+      const data = await fetchJson(
+        "https://store.steampowered.com/api/featuredcategories/?cc=BR&l=brazilian",
+        { timeoutMs: 8000 });
+      const novos = parseLancamentos(data);
+      if (!novos.length) throw new Error("lançamentos vazios");
+      const antigos = new Map(games.map((g) => [Number(g.appid), g]));
+      games = novos.map((g) => {
+        const antigo = antigos.get(g.appid);
+        return antigo && antigo.nome ? { ...antigo, lancamento: true } : g;
+      });
+      fetched_at = new Date().toISOString();
+    } catch (e) {
+      if (!cache) throw e;
+      games = cache.games; // Steam falhou: fica o cache da semana, sem inventar
+    }
+  }
+  const faltam = games.filter((g) => g.ptbr === null || !g.nome).slice(0, opts.lote || 24);
+  for (let i = 0; i < faltam.length; i += 8) {
+    await Promise.all(faltam.slice(i, i + 8).map(async (g) => {
+      try {
+        const data = await fetchJson(
+          `https://store.steampowered.com/api/appdetails?appids=${g.appid}&l=brazilian&filters=basic,supported_languages`,
+          { timeoutMs: 6000 });
+        const entry = data?.[String(g.appid)];
+        if (entry?.success && entry.data) {
+          g.nome = entry.data.name || g.nome;
+          Object.assign(g, idiomasInfo(entry.data.supported_languages));
+        }
+      } catch { /* fica conferindo, próximo lote tenta */ }
+    }));
+  }
+  const payload = { games, fetched_at, updated_at: new Date().toISOString(),
+    conferidos: games.filter((g) => g.ptbr !== null && g.nome).length,
+    source: "Steam — lançamentos recentes da loja (atualiza 1x por semana)" };
+  await ensureLancamentos(env);
+  await env.DB.prepare(
+    "INSERT INTO lancamentos_cache (id,payload,updated_at) VALUES (1,?1,?2) ON CONFLICT(id) DO UPDATE SET payload=?1,updated_at=?2"
+  ).bind(JSON.stringify(payload), payload.updated_at).run();
+  return { enabled: true, ...payload };
+}
+
+const PANEL_KARINE_SCRIPT = `<section class="card" id="karine-card"><h2>🔎 Busca, resumo e catálogo — controle</h2>
+<p class="hint">Feedback da Karine: sugestões enquanto digita (começo do nome e erro de escrita, ex. “call” e “Cau of dute 2”) e textos em <strong>resumo + “Saiba mais”</strong>. Só botões: liga/desliga e a ferramenta pública obedece na hora.</p>
+<p id="karine-status" role="status">Carregando…</p>
+<div class="row">
+<button data-setting="sugestoes">Sugestões na busca: …</button>
+<button data-setting="steam">Completar com a Steam: …</button>
+<button data-setting="resumo">Resumo + Saiba mais: …</button>
+<button data-setting="top100">Top 100 Steam no catálogo: …</button>
+<button data-setting="minhaLista">Desejos + biblioteca do usuário: …</button>
+<button data-setting="lancamentos">Lançamentos Steam (semanal): …</button>
+</div>
+<div class="row">
+<button data-teste-busca="call">🧪 Testar “call”</button>
+<button data-teste-busca="Cau of dute 2">🧪 Testar “Cau of dute 2”</button>
+<button id="top100-atualizar">🔄 Atualizar top 100 agora</button>
+<button id="lancamentos-atualizar">🆕 Atualizar lançamentos agora</button>
+</div>
+<pre id="karine-saida">Nenhum teste rodado ainda.</pre></section>
+<script>
+(function(){
+var cfg={};
+function desenhar(){
+  var rot={sugestoes:"Sugestões na busca",steam:"Completar com a Steam",resumo:"Resumo + Saiba mais",top100:"Top 100 Steam no catálogo",minhaLista:"Desejos + biblioteca do usuário",lancamentos:"Lançamentos Steam (semanal)"};
+  document.querySelectorAll("[data-setting]").forEach(function(b){
+    var k=b.dataset.setting;
+    b.textContent=(cfg[k]?"✅ ":"⛔ ")+rot[k]+": "+(cfg[k]?"ligado":"desligado");
+  });
+  document.getElementById("karine-status").textContent="Vale pra ferramenta pública assim que a página recarrega.";
+}
+async function carregar(){
+  try{var r=await fetch("/admin/settings");var d=await r.json();cfg=d.settings||{};desenhar()}
+  catch(e){document.getElementById("karine-status").textContent="Erro ao carregar: "+e.message}
+}
+document.querySelectorAll("[data-setting]").forEach(function(b){
+  b.onclick=async function(){
+    var k=b.dataset.setting;
+    if(!confirm(b.textContent+" — trocar para "+(cfg[k]?"desligado":"ligado")+"?"))return;
+    b.disabled=true;
+    try{
+      var r=await fetch("/admin/settings",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({key:k,value:!cfg[k]})});
+      var d=await r.json();if(!r.ok)throw new Error(d.error||("HTTP "+r.status));
+      cfg=d.settings;desenhar();
+    }catch(e){alert("Não foi: "+e.message)}
+    b.disabled=false;
+  };
+});
+document.querySelectorAll("[data-teste-busca]").forEach(function(b){
+  b.onclick=async function(){
+    var q=b.dataset.testeBusca,saida=document.getElementById("karine-saida");
+    saida.textContent="Testando “"+q+"” (só leitura)…";
+    try{
+      var r=await fetch("/suggest?q="+encodeURIComponent(q));var d=await r.json();
+      saida.textContent="“"+q+"”"+(d.corrected?" → corrigido pra “"+d.corrected+"”":"")+"\\n"+
+        ((d.suggestions||[]).map(function(x){return "• "+x.name+" (appid "+x.appid+")"}).join("\\n")||"Nenhuma sugestão.");
+    }catch(e){saida.textContent="Não respondeu: "+e.message}
+  };
+});
+carregar();
+})();
+</script>
+var btnTop=document.getElementById("top100-atualizar");
+if(btnTop)btnTop.onclick=async function(){
+  var saida=document.getElementById("karine-saida");btnTop.disabled=true;
+  saida.textContent="Atualizando top 100 da Steam (ranking + próximo lote de idiomas)…";
+  try{
+    var r=await fetch("/admin/top100/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+    var d=await r.json();if(!r.ok)throw new Error(d.error||("HTTP "+r.status));
+    saida.textContent="Top 100: "+d.games.length+" jogos, "+d.conferidos+" com idioma conferido, atualizado em "+d.updated_at+". Recarrega a ferramenta pública pra ver.";
+    if(window.DADOS&&Array.isArray(window.DADOS.catalogo)){
+      var vistos={};window.DADOS.catalogo.forEach(function(g){vistos[g.appid]=g});
+      d.games.forEach(function(g){if(vistos[g.appid]){vistos[g.appid].top100=g.top100}else{window.DADOS.catalogo.push(g);vistos[g.appid]=g}});
+      if(typeof desenharCatalogo==="function")desenharCatalogo();
+    }
+  }catch(e){saida.textContent="Não atualizou: "+e.message}
+  btnTop.disabled=false;
+};
+var btnLanc=document.getElementById("lancamentos-atualizar");
+if(btnLanc)btnLanc.onclick=async function(){
+  var saida=document.getElementById("karine-saida");btnLanc.disabled=true;
+  saida.textContent="Atualizando lançamentos da Steam (lista da semana + próximo lote de idiomas)…";
+  try{
+    var r=await fetch("/admin/lancamentos/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+    var d=await r.json();if(!r.ok)throw new Error(d.error||("HTTP "+r.status));
+    saida.textContent="Lançamentos: "+d.games.length+" jogos, "+d.conferidos+" com idioma conferido, buscado em "+d.fetched_at+" (próxima busca automática em 1 semana). Recarrega a ferramenta pública pra ver.";
+    if(window.DADOS&&Array.isArray(window.DADOS.catalogo)){
+      var vistos={};window.DADOS.catalogo.forEach(function(g){vistos[g.appid]=g});
+      d.games.forEach(function(g){if(vistos[g.appid]){vistos[g.appid].lancamento=true}else{window.DADOS.catalogo.push(g);vistos[g.appid]=g}});
+      if(typeof desenharCatalogo==="function")desenharCatalogo();
+    }
+  }catch(e){saida.textContent="Não atualizou: "+e.message}
+  btnLanc.disabled=false;
+};
+`;
 const PANEL_USERS_SCRIPT=`<section class="card" id="usuarios-card"><h2>👥 Usuários e sugestões</h2><p class="hint" id="usuarios-resumo">Carregando…</p><ul id="usuarios-lista"></ul><h3>Sugestões</h3><ul id="sugestoes-lista"></ul></section><script>
 function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}async function carregarUsuarios(){try{let r=await fetch('/admin/users');let d=await r.json();document.getElementById('usuarios-resumo').textContent=d.total+' usuário(s) com conta';window._usuarios=d.users;document.getElementById('usuarios-lista').innerHTML=d.users.map(u=>'<li><b>'+esc(u.emoji)+' '+esc(u.username)+'</b> — ⭐ '+u.favorites+' favoritos, 🗳️ '+u.votes+' votos <button onclick="editarUsuario('+u.id+')">Editar perfil</button> <button class="danger" onclick="apagarUsuario('+u.id+')">Apagar</button></li>').join('')||'<li>Nenhum ainda</li>';let s=await (await fetch('/admin/suggestions')).json();document.getElementById('sugestoes-lista').innerHTML=s.suggestions.map(x=>'<li><b>'+esc(x.username)+':</b> '+esc(x.text)+'</li>').join('')||'<li>Nenhuma ainda</li>'}catch(e){document.getElementById('usuarios-resumo').textContent='Erro ao carregar usuários'}}
 async function editarUsuario(id){let u=(window._usuarios||[]).find(x=>x.id===id)||{};let n=prompt('Nome do usuário',u.username||'');if(!n)return;let e=prompt('Emoji',u.emoji||'🎮');await fetch('/admin/user-update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,username:n,emoji:e})});carregarUsuarios()}
@@ -521,7 +937,7 @@ export async function autoRescanStale(env, limite = 5) {
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(autoRescanStale(env).catch(() => {}));
+    ctx.waitUntil(Promise.allSettled([autoRescanStale(env), getTop100(env), getLancamentos(env)]));
   },
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -538,12 +954,46 @@ export default {
       // Saúde do pesquisador: monitoramento externo confere aqui. Se o
       // banco responder, está de pé; mostra última varredura e quantos
       // jogos estão vencidos esperando revarredura automática.
+
+      if (url.pathname === "/settings" && request.method === "GET") {
+        return json(request, { settings: await getSettings(env) });
+      }
+      if (url.pathname === "/top100" && request.method === "GET") {
+        return json(request, await getTop100(env));
+      }
+      if (url.pathname === "/admin/top100/refresh" && request.method === "POST") {
+        if (!(await isAdmin(request, env))) return json(request, { error: "senha inválida" }, 401);
+        return json(request, await getTop100(env, { force: true, admin: true }));
+      }
+      if (url.pathname === "/lancamentos" && request.method === "GET") {
+        return json(request, await getLancamentos(env));
+      }
+      if (url.pathname === "/admin/lancamentos/refresh" && request.method === "POST") {
+        if (!(await isAdmin(request, env))) return json(request, { error: "senha inválida" }, 401);
+        return json(request, await getLancamentos(env, { force: true, admin: true }));
+      }
+      if (url.pathname === "/suggest" && request.method === "GET") {
+        const q = url.searchParams.get("q") || "";
+        if (normalize(q).length < 2) return json(request, { suggestions: [] });
+        return json(request, await sugestoesBusca(env, q));
+      }
+      if (url.pathname === "/admin/settings" && request.method === "GET") {
+        if (!(await isAdmin(request, env))) return json(request, { error: "senha inválida" }, 401);
+        return json(request, { settings: await getSettings(env) });
+      }
+      if (url.pathname === "/admin/settings" && request.method === "POST") {
+        if (!(await isAdmin(request, env))) return json(request, { error: "senha inválida" }, 401);
+        const b = await request.json();
+        try {
+          return json(request, { ok: true, settings: await setSetting(env, String(b.key || ""), Boolean(b.value)) });
+        } catch (e) { return json(request, { error: e.message }, 400); }
+      }
       if (url.pathname === "/health" && request.method === "GET") {
         const total = await env.DB.prepare("SELECT COUNT(*) AS n, MAX(checked_at) AS ultima FROM games").first();
         const vencidos = await env.DB.prepare(
           "SELECT COUNT(*) AS n FROM games WHERE COALESCE(fan_source,'') <> 'painel' AND checked_at < ?1"
         ).bind(new Date(Date.now() - 2 * DIA_MS).toISOString()).first();
-        return json(request, { ok: true, service: "tem-pt-br ajudante", versao: "2026-12-22-resiliencia",
+        return json(request, { ok: true, service: "tem-pt-br ajudante", versao: "2026-12-22-listas-lancamentos",
           agora: new Date().toISOString(), jogos: total.n, ultima_varredura: total.ultima,
           vencidos: vencidos.n, workshop_com_chave: Boolean(env.STEAM_API_KEY) });
       }
@@ -621,7 +1071,7 @@ export default {
       // O HTML completo, os dados e as funções só saem depois do login.
       if (url.pathname === "/painel" && request.method === "GET") {
         if (!(await isAdmin(request, env))) return new Response(LOGIN_HTML, { status: 401, headers: htmlHeaders });
-        return new Response(PAINEL_HTML.replace("</main>",PANEL_BUTTONS_SCRIPT+PANEL_TEST_SCRIPT+PANEL_USERS_SCRIPT+"</main>"), { headers: htmlHeaders });
+        return new Response(PAINEL_HTML.replace("</main>",PANEL_KARINE_SCRIPT+PANEL_BUTTONS_SCRIPT+PANEL_TEST_SCRIPT+PANEL_USERS_SCRIPT+"</main>"), { headers: htmlHeaders });
       }
       if (url.pathname === "/painel/login" && request.method === "POST") {
         const form = await request.formData().catch(() => null);
