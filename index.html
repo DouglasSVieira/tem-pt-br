@@ -703,6 +703,9 @@ function detalheDe(jogo) {
     if (jogo.top100) return "Entrou pelo Top 100 da Steam (#" + jogo.top100.rank +
       ") e nome/idioma ainda estão conferindo em lotes — ninguém afirma que tem ou não tem PT-BR até a Steam responder.";
     if (jogo.lancamento) return "Entrou pelos lançamentos recentes da Steam e nome/idioma ainda estão conferindo em lotes — ninguém afirma que tem ou não tem PT-BR até a Steam responder.";
+    if (jogo.catalogoAmpliado) return "Entrou pelo catálogo ampliado da Steam (" +
+      (jogo.catalogoAmpliado.rotulo || "listas da loja").toLowerCase() +
+      ") e nome/idioma ainda estão conferindo em lotes — ninguém afirma que tem ou não tem PT-BR até a Steam responder.";
     return "Nome/idioma ainda estão conferindo — ninguém afirma que tem ou não tem PT-BR até a Steam responder.";
   }
   var notaEspecial = NOTAS_ESPECIAIS[String(jogo.appid)];
@@ -736,6 +739,8 @@ function detalheDe(jogo) {
       (dataAjudante(rAj.checked_at) ? " de " + dataAjudante(rAj.checked_at) : "") +
       " (Steam, GitHub, guias da Steam, Workshop e Nexus, pelo ajudante) — isso não prova que não exista; " +
       "se tu conhecer uma, manda pelo pedido de jogo com os créditos de quem traduziu."
+    : (jogo.top100 || jogo.lancamento || jogo.catalogoAmpliado)
+    ? "Tradução de fã ainda conferindo: este jogo entrou pelas listas da Steam e a varredura automática roda quando o cartão dele aparece na tela (Steam, GitHub, guias da Steam, Workshop e Nexus, pelo ajudante) — ninguém aqui afirma que não existe tradução antes de conferir; se tu conhecer uma, manda pelo pedido de jogo com os créditos de quem traduziu."
     : "Tradução de fã não encontrada na varredura de 20/12/2026 " +
       "(conferência manual da época nas fontes principais) — isso não prova que não exista; " +
       "se tu conhecer uma, manda pelo pedido de jogo com os créditos de quem traduziu.";
@@ -762,6 +767,9 @@ function nomeExibicao(jogo) {
   }
   if (jogo.lancamento) {
     return "Conferindo nome e idioma — lançamento Steam (appid " + (jogo.appid || "?") + ")";
+  }
+  if (jogo.catalogoAmpliado) {
+    return "Conferindo nome e idioma — catálogo ampliado Steam (appid " + (jogo.appid || "?") + ")";
   }
   return "Conferindo nome e idioma — Steam (appid " + (jogo.appid || "?") + ")";
 }
@@ -890,6 +898,8 @@ function itemHTML(jogo, posicao) {
     (e === "fan" && rAjItem && rAjItem.status === "fan_found" ? "Tradução de fã encontrada" : selo[1]);
   var selos = '<span class="badge ' + selo[0] + '">' + textoSelo + "</span>";
   if (jogo.lancamento) selos += '<span class="badge">🆕 Lançamento Steam</span>';
+  if (jogo.catalogoAmpliado) selos += '<span class="badge">📚 ' +
+    escapar(jogo.catalogoAmpliado.rotulo || "Catálogo ampliado Steam") + "</span>";
   if (jogo.origens) jogo.origens.forEach(function (o) {
     selos += '<span class="badge">' + (o === "desejos" ? "❤️ Na tua lista de desejos" : "📚 Na tua biblioteca") + "</span>";
   });
@@ -1112,10 +1122,11 @@ function sugestoesPara(termo) {
    Catalogo responde na hora, neste aparelho; o ajudante completa com a
    Steam (jogo fora do catalogo, ex. Call of Duty) e corrige a escrita.
    Se o ajudante nao responder, ficam as do catalogo — nunca trava. */
-var configFerramenta = { sugestoes: true, steam: true, resumo: true, top100: true, minhaLista: true, lancamentos: true };
+var configFerramenta = { sugestoes: true, steam: true, resumo: true, top100: true, minhaLista: true, lancamentos: true, catalogoAmpliado: true };
 var CATALOGO_BASE = CATALOGO.slice();
 var TOP100_STEAM = [];
 var LANCAMENTOS_STEAM = [];
+var CATALOGO_AMPLIADO_STEAM = [];
 /* Catalogo sem repetir: base (biblioteca/desejos do Douglas) + top 100
    + lancamentos da semana mesclam por appid; jogo repetido fica um so,
    ganhando os selos (top100/lancamento) das outras listas. */
@@ -1130,7 +1141,9 @@ function normalizarJogoCatalogo(g, posicao) {
       : jogo.lancamento
         ? "Conferindo nome e idioma — lançamento Steam" +
           (posicao ? " #" + posicao : " (appid " + (jogo.appid || "?") + ")")
-        : "Conferindo nome e idioma — Steam (appid " + (jogo.appid || "?") + ")";
+        : jogo.catalogoAmpliado
+          ? "Conferindo nome e idioma — catálogo ampliado Steam (appid " + (jogo.appid || "?") + ")"
+          : "Conferindo nome e idioma — Steam (appid " + (jogo.appid || "?") + ")";
   }
   if (jogo.ptbr === undefined) jogo.ptbr = null;
   return jogo;
@@ -1138,6 +1151,15 @@ function normalizarJogoCatalogo(g, posicao) {
 function mesclarJogoCatalogo(atual, novo) {
   if (novo.top100) atual.top100 = novo.top100;
   if (novo.lancamento) atual.lancamento = true;
+  if (novo.catalogoAmpliado && !atual.catalogoAmpliado) {
+    atual.catalogoAmpliado = novo.catalogoAmpliado;
+  }
+  if (novo.fontesAmpliado) {
+    atual.fontesAmpliado = (atual.fontesAmpliado || []).concat(
+      novo.fontesAmpliado.filter(function (f) {
+        return (atual.fontesAmpliado || []).indexOf(f) === -1;
+      }));
+  }
   if ((atual.nome_pendente || !String(atual.nome || "").trim()) &&
       novo.nome && !novo.nome_pendente) {
     atual.nome = novo.nome;
@@ -1166,16 +1188,26 @@ function reconstruirCatalogo() {
     porId[g.appid] = porId[g.appid]
       ? mesclarJogoCatalogo(porId[g.appid], jogo) : jogo;
   });
+  if (configFerramenta.catalogoAmpliado) CATALOGO_AMPLIADO_STEAM.forEach(function (g) {
+    var jogo = normalizarJogoCatalogo(g);
+    porId[g.appid] = porId[g.appid]
+      ? mesclarJogoCatalogo(porId[g.appid], jogo) : jogo;
+  });
   CATALOGO = Object.keys(porId).map(function (k) { return porId[k]; });
 }
-var progressoCatalogo = { top100: null, lancamentos: null };
-var carregandoListaSteam = { top100: false, lancamentos: false };
+var progressoCatalogo = { top100: null, lancamentos: null, catalogoAmpliado: null };
+var carregandoListaSteam = { top100: false, lancamentos: false, catalogoAmpliado: false };
 function textoProgressoCatalogo() {
   var partes = [];
-  [["top100", "Top 100 Steam"], ["lancamentos", "Lançamentos Steam"]]
+  [["top100", "Top 100 Steam"], ["lancamentos", "Lançamentos Steam"],
+   ["catalogoAmpliado", "Catálogo ampliado Steam"]]
     .forEach(function (par) {
       var p = progressoCatalogo[par[0]];
       if (!p || !p.total) return;
+      var imp = p.importacao && !p.importacao.completo
+        ? " (importando listas da loja em lotes: " + p.importacao.paginas_feitas +
+          "/" + p.importacao.paginas_total + " páginas)"
+        : "";
       if (p.completo) {
         partes.push(par[1] + ": " + p.conferidos + "/" + p.total + " conferidos.");
       } else if (p.parou) {
@@ -1183,7 +1215,7 @@ function textoProgressoCatalogo() {
           " conferidos; o restante ficou como “Conferindo nome e idioma” porque a Steam não avançou agora.");
       } else {
         partes.push(par[1] + ": conferindo nome e idioma em lotes — " +
-          p.conferidos + "/" + p.total + " prontos.");
+          p.conferidos + "/" + p.total + " prontos" + imp + ".");
       }
     });
   return partes.join(" ");
@@ -1197,14 +1229,16 @@ function esperarCatalogo(ms) {
 function carregarListaSteam(tipo) {
   if (carregandoListaSteam[tipo]) return Promise.resolve();
   carregandoListaSteam[tipo] = true;
-  var endpoint = tipo === "top100" ? "/top100" : "/lancamentos";
-  var maxTentativas = tipo === "top100" ? 8 : 5;
+  var endpoint = tipo === "top100" ? "/top100"
+    : tipo === "catalogoAmpliado" ? "/catalogo-ampliado" : "/lancamentos";
+  var maxTentativas = tipo === "catalogoAmpliado" ? 30 : tipo === "top100" ? 8 : 5;
   var anterior = -1;
   function tentativa(numero) {
     return fetchAjudante(endpoint, {}, 20000).then(function (dados) {
       if (!dados || dados.enabled === false || !Array.isArray(dados.games)) {
         if (dados && dados.settings) aplicarConfig(dados.settings);
         if (tipo === "top100") TOP100_STEAM = [];
+        else if (tipo === "catalogoAmpliado") CATALOGO_AMPLIADO_STEAM = [];
         else LANCAMENTOS_STEAM = [];
         progressoCatalogo[tipo] = null;
         reconstruirCatalogo();
@@ -1213,24 +1247,30 @@ function carregarListaSteam(tipo) {
       }
       if (dados.settings) aplicarConfig(dados.settings);
       if (tipo === "top100") TOP100_STEAM = dados.games;
+      else if (tipo === "catalogoAmpliado") CATALOGO_AMPLIADO_STEAM = dados.games;
       else LANCAMENTOS_STEAM = dados.games;
       var total = Number(dados.total || dados.games.length);
       var conferidos = Number(dados.conferidos);
       if (!isFinite(conferidos)) {
         conferidos = dados.games.filter(jogoConferidoCatalogo).length;
       }
-      var completo = total > 0 && conferidos >= total;
+      var completo = dados.completo === true ||
+        (total > 0 && conferidos >= total &&
+         !(dados.importacao && !dados.importacao.completo));
       progressoCatalogo[tipo] = { total: total, conferidos: conferidos,
-        completo: completo, parou: false };
+        completo: completo, parou: false,
+        importacao: dados.importacao || null };
       reconstruirCatalogo();
       renderizar();
       if (completo) return dados;
-      if (conferidos <= anterior || numero >= maxTentativas) {
+      var avanco = conferidos +
+        (dados.importacao ? Number(dados.importacao.paginas_feitas) || 0 : 0);
+      if (avanco <= anterior || numero >= maxTentativas) {
         progressoCatalogo[tipo].parou = true;
         renderizar();
         return dados;
       }
-      anterior = conferidos;
+      anterior = avanco;
       return esperarCatalogo(350).then(function () {
         return tentativa(numero + 1);
       });
@@ -1246,6 +1286,7 @@ function carregarListaSteam(tipo) {
 }
 function carregarLancamentos() { return carregarListaSteam("lancamentos"); }
 function carregarTop100() { return carregarListaSteam("top100"); }
+function carregarCatalogoAmpliado() { return carregarListaSteam("catalogoAmpliado"); }
 var sugestoesAtuais = [], indiceSugestao = -1, timerSugestao = null, seqSugestao = 0;
 var jogoExternoSelecionado = null;
 function sugestoesLocais(termo) {
@@ -1324,7 +1365,8 @@ function aplicarConfig(cfg) {
     resumo: cfg.resumo !== false,
     top100: cfg.top100 !== false,
     minhaLista: cfg.minhaLista !== false,
-    lancamentos: cfg.lancamentos !== false
+    lancamentos: cfg.lancamentos !== false,
+    catalogoAmpliado: cfg.catalogoAmpliado !== false
   };
   var secaoLista = document.getElementById("minha-lista");
   if (secaoLista) secaoLista.hidden = !configFerramenta.minhaLista;
@@ -1430,7 +1472,7 @@ function renderizar() {
   } else if (termo) {
     resultado.textContent = "Nenhum resultado para “" + termoBruto + "” no catálogo.";
   } else if (filtroAtual === "todos") {
-    resultado.textContent = CATALOGO.length + " jogos no catálogo, sem repetir (biblioteca/desejos do Douglas + top 100 + lançamentos da semana da Steam)" +
+    resultado.textContent = CATALOGO.length + " jogos no catálogo, sem repetir (biblioteca/desejos do Douglas + top 100 + lançamentos da semana + catálogo ampliado em lotes: mais vendidos, mais avaliados e novos populares da Steam)" +
       (nUnk ? " — " + nUnk + " ainda conferindo nome/idioma, fora das contas de PT-BR até a Steam responder." : ".");
   } else {
     resultado.textContent = visiveis.length + (visiveis.length === 1 ? " resultado" : " resultados") +
@@ -2950,6 +2992,7 @@ renderizar();
 carregarConfig();
 carregarTop100();
 carregarLancamentos();
+carregarCatalogoAmpliado();
 carregarCorrecoesAjudante();
 buscarRanking();
 retentarVotosPendentes();

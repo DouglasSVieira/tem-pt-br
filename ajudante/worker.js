@@ -392,7 +392,7 @@ async function userPayload(env,u){const {results}=await env.DB.prepare("SELECT k
 // ---------- feedback da Karine (22/12): sugestoes na busca + resumo ----------
 // Douglas controla pelo painel, so com botoes: sugestoes ao digitar,
 // completar com a Steam e modo resumo+"saiba mais". Padrao: tudo ligado.
-const SETTINGS_DEFAULT = { sugestoes: true, steam: true, resumo: true, top100: true, minhaLista: true, lancamentos: true };
+const SETTINGS_DEFAULT = { sugestoes: true, steam: true, resumo: true, top100: true, minhaLista: true, lancamentos: true, catalogoAmpliado: true };
 async function ensureSettings(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)").run();
 }
@@ -522,6 +522,9 @@ export function nomeProvisorioSteam(jogo = {}, posicao = null) {
       ? `Conferindo nome e idioma — lançamento Steam #${posicao}`
       : `Conferindo nome e idioma — lançamento Steam (appid ${jogo.appid || "?"})`;
   }
+  if (jogo.catalogoAmpliado) {
+    return `Conferindo nome e idioma — catálogo ampliado Steam (appid ${jogo.appid || "?"})`;
+  }
   return `Conferindo nome e idioma — Steam (appid ${jogo.appid || "?"})`;
 }
 function nomeSteamReal(nome) {
@@ -553,7 +556,12 @@ function resumoListaSteam(games) {
     completo: games.length > 0 && conferidos === games.length };
 }
 async function enriquecerLoteSteam(games, lote = 24) {
-  const faltam = games.filter((g) => !jogoSteamConferido(g)).slice(0, lote || 24);
+  // Quem já falhou vai pro fim da fila: um jogo que a Steam não
+  // detalha (removido, por exemplo) não trava o lote dos seguintes;
+  // ele fica "conferindo" e é tentado de novo nos ciclos seguintes.
+  const faltam = games.filter((g) => !jogoSteamConferido(g))
+    .sort((a, b) => (a.tentativas || 0) - (b.tentativas || 0))
+    .slice(0, lote || 24);
   for (let i = 0; i < faltam.length; i += 8) {
     await Promise.all(faltam.slice(i, i + 8).map(async (g) => {
       try {
@@ -568,8 +576,13 @@ async function enriquecerLoteSteam(games, lote = 24) {
           }
           Object.assign(g, idiomasInfo(entry.data.supported_languages));
           if (g.nome_pendente) g.nome = nomeProvisorioSteam(g);
+        } else {
+          g.tentativas = (g.tentativas || 0) + 1;
         }
-      } catch { /* fica conferindo; o próximo lote tenta de novo */ }
+      } catch {
+        g.tentativas = (g.tentativas || 0) + 1;
+        /* fica conferindo; o próximo lote tenta de novo */
+      }
     }));
   }
 }
@@ -800,6 +813,186 @@ export async function getLancamentos(env, opts = {}) {
   return { enabled: true, ...payload };
 }
 
+// ---------- catálogo ampliado Steam em lotes (pedido 23/12) ----------
+// Listas maiores da loja Steam, públicas e sem chave, importadas em
+// páginas de 25 (janela fixa da busca da loja) e conferidas em lotes
+// de 24 nome/idioma por chamada — mesmo cuidado de subrequests do
+// Top 100. Cada chamada avança no máximo 2 páginas de lista + 1 lote
+// de conferência; página pública, painel e cron chamam de novo até
+// completar, sem duplicar (merge por appid) e sem apagar nome/idioma
+// já conferidos. Jogo novo entra ptbr:null = "conferindo", nunca
+// "sem PT-BR" antes de a Steam responder; sem PT-BR oficial depois
+// de conferido, a varredura de fã existente roda no cartão dele.
+// Meta honesta: caminho para 500+ jogos conferidos no catálogo total
+// (base + top 100 + lançamentos + ampliado, sem repetir). O número
+// real só aparece depois da importação ao vivo — nada é prometido
+// aqui dentro; contadores nascem dos dados importados.
+export const FONTES_CATALOGO_AMPLIADO = [
+  { id: "mais-vendidos", rotulo: "Mais vendidos da Steam",
+    params: "filter=globaltopsellers", paginas: 10 },
+  { id: "mais-avaliados", rotulo: "Mais avaliados da Steam",
+    params: "sort_by=Reviews_DESC", paginas: 10 },
+  { id: "novos-populares", rotulo: "Novos populares da Steam",
+    params: "filter=popularnew", paginas: 4 },
+];
+export const META_CATALOGO_AMPLIADO = 500;
+function decodificarHtmlSteam(texto) {
+  return String(texto || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+}
+// A busca da loja devolve JSON com results_html: cada linha de jogo
+// traz data-ds-appid e <span class="title">Nome</span>. Só appid de
+// jogo entra (category1=998 na URL); repetido na página fica um só.
+export function parseBuscaSteam(data, fonte, pagina = 0) {
+  const html = String(data?.results_html || "");
+  const vistos = new Set(); const out = [];
+  const re = /data-ds-appid="(\d+)"[\s\S]*?<span class="title">([\s\S]*?)<\/span>/g;
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    const appid = Number(m[1]);
+    if (!appid || vistos.has(appid)) continue;
+    vistos.add(appid);
+    out.push(normalizarJogoSteam({
+      appid, nome: decodificarHtmlSteam(m[2]),
+      ptbr: null, ptpt: false, idiomas: 0,
+      catalogoAmpliado: { fonte: fonte.id, rotulo: fonte.rotulo,
+        rank: pagina * 25 + out.length + 1 },
+      fontesAmpliado: [fonte.id],
+    }));
+  }
+  return out;
+}
+export function mesclarCatalogoAmpliado(atualLista, novos) {
+  const porId = new Map((atualLista || []).map((g) =>
+    [Number(g.appid), normalizarJogoSteam(g)]));
+  for (const bruto of novos || []) {
+    const g = normalizarJogoSteam(bruto);
+    const atual = porId.get(Number(g.appid));
+    if (!atual) { porId.set(Number(g.appid), g); continue; }
+    if (!atual.catalogoAmpliado && g.catalogoAmpliado) {
+      atual.catalogoAmpliado = g.catalogoAmpliado;
+    }
+    atual.fontesAmpliado = [...new Set([
+      ...(atual.fontesAmpliado || []), ...(g.fontesAmpliado || [])])];
+    if (atual.nome_pendente && !g.nome_pendente) {
+      atual.nome = g.nome;
+      delete atual.nome_pendente;
+    }
+    if ((atual.ptbr === null || atual.ptbr === undefined) &&
+        g.ptbr !== null && g.ptbr !== undefined) {
+      atual.ptbr = g.ptbr;
+      atual.ptpt = g.ptpt;
+      atual.idiomas = g.idiomas;
+    }
+    if (atual.nome_pendente) atual.nome = nomeProvisorioSteam(atual);
+  }
+  return [...porId.values()];
+}
+async function ensureCatalogoAmpliado(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS catalogo_ampliado_cache (id INTEGER PRIMARY KEY, payload TEXT, updated_at TEXT)").run();
+}
+async function lerCatalogoAmpliadoCache(env) {
+  await ensureCatalogoAmpliado(env);
+  const row = await env.DB.prepare("SELECT payload,updated_at FROM catalogo_ampliado_cache WHERE id=1").first();
+  if (!row?.payload) return null;
+  try { return JSON.parse(row.payload); } catch { return null; }
+}
+function estadoFontesAmpliado(ciclo) {
+  return FONTES_CATALOGO_AMPLIADO.map((f) => ({
+    id: f.id, rotulo: f.rotulo, paginas_total: f.paginas,
+    paginas_feitas: Math.min(f.paginas, Number(ciclo?.paginas?.[f.id]) || 0),
+  }));
+}
+export async function getCatalogoAmpliado(env, opts = {}) {
+  const settings = await getSettings(env);
+  const paginasTotal = FONTES_CATALOGO_AMPLIADO
+    .reduce((n, f) => n + f.paginas, 0);
+  if (!settings.catalogoAmpliado && !opts.admin) {
+    return { enabled: false, settings, games: [], total: 0, conferidos: 0,
+      pendentes: 0, completo: true, updated_at: null,
+      meta: META_CATALOGO_AMPLIADO,
+      importacao: { paginas_feitas: 0, paginas_total: paginasTotal, completo: true },
+      fontes: estadoFontesAmpliado(null),
+      source: "Steam — mais vendidos, mais avaliados e novos populares (em lotes)" };
+  }
+  const cacheBruto = await lerCatalogoAmpliadoCache(env);
+  let games = (cacheBruto?.games || []).map((g) => normalizarJogoSteam(g));
+  let ciclo = cacheBruto?.ciclo || null;
+  const paginasFeitas = () => estadoFontesAmpliado(ciclo)
+    .reduce((n, f) => n + f.paginas_feitas, 0);
+  const importacaoCompleta = () => ciclo && paginasFeitas() >= paginasTotal;
+  const resumo = () => resumoListaSteam(games);
+  const idadeCiclo = ciclo?.iniciado_em
+    ? Date.now() - Date.parse(ciclo.iniciado_em) : Infinity;
+  if (cacheBruto && importacaoCompleta() && resumo().completo &&
+      idadeCiclo < 7 * DIA_MS && !opts.force) {
+    return { enabled: true, ...cacheBruto, games, ...resumo(),
+      completo: true,
+      importacao: { paginas_feitas: paginasFeitas(),
+        paginas_total: paginasTotal, completo: true },
+      fontes: estadoFontesAmpliado(ciclo), meta: META_CATALOGO_AMPLIADO };
+  }
+  // Ciclo novo (primeira importação, clique do painel ou semana que
+  // passou): relê as listas em lotes, mas mantém todo jogo já
+  // conferido — catálogo só cresce, nada some nem volta a conferir.
+  if (!ciclo || opts.force || (importacaoCompleta() && idadeCiclo >= 7 * DIA_MS)) {
+    ciclo = { iniciado_em: new Date().toISOString(), paginas: {} };
+  }
+  let erros = 0, paginasNesteLote = 0;
+  const fontesFalharam = new Set();
+  const limitePaginas = Math.max(1, Math.min(4, opts.paginasPorLote || 2));
+  while (paginasNesteLote < limitePaginas && !importacaoCompleta()) {
+    const fonte = FONTES_CATALOGO_AMPLIADO.find((f) =>
+      !fontesFalharam.has(f.id) &&
+      (Number(ciclo.paginas[f.id]) || 0) < f.paginas);
+    if (!fonte) break;
+    const pagina = Number(ciclo.paginas[fonte.id]) || 0;
+    try {
+      const data = await fetchJson(
+        "https://store.steampowered.com/search/results/?query=&start=" +
+        (pagina * 25) + "&count=25&dynamic_data=&" + fonte.params +
+        "&category1=998&infinite=1&cc=BR&l=brazilian",
+        { timeoutMs: 8000 });
+      if (!data || data.success !== 1 || typeof data.results_html !== "string") {
+        throw new Error("busca da loja sem resultados");
+      }
+      const novos = parseBuscaSteam(data, fonte, pagina);
+      games = mesclarCatalogoAmpliado(games, novos);
+      // Página vazia = lista acabou antes do teto: marca fonte feita
+      // pra não ficar chamando a Steam à toa em loop.
+      ciclo.paginas[fonte.id] = novos.length ? pagina + 1 : fonte.paginas;
+      paginasNesteLote++;
+    } catch {
+      erros++;
+      fontesFalharam.add(fonte.id); // tenta a próxima fonte neste lote
+    }
+  }
+  if (!games.length && erros) {
+    throw new Error("Steam não respondeu às listas do catálogo ampliado");
+  }
+  await enriquecerLoteSteam(games, opts.lote || 24);
+  const r = resumo();
+  const impCompleta = importacaoCompleta();
+  const payload = { games, ciclo,
+    fetched_at: impCompleta ? (cacheBruto?.fetched_at || new Date().toISOString()) : null,
+    updated_at: new Date().toISOString(),
+    total: r.total, conferidos: r.conferidos, pendentes: r.pendentes,
+    completo: impCompleta && r.completo,
+    importacao: { paginas_feitas: paginasFeitas(),
+      paginas_total: paginasTotal, completo: impCompleta },
+    fontes: estadoFontesAmpliado(ciclo), meta: META_CATALOGO_AMPLIADO,
+    source: "Steam — mais vendidos, mais avaliados e novos populares (em lotes)" };
+  await ensureCatalogoAmpliado(env);
+  await env.DB.prepare(
+    "INSERT INTO catalogo_ampliado_cache (id,payload,updated_at) VALUES (1,?1,?2) ON CONFLICT(id) DO UPDATE SET payload=?1,updated_at=?2"
+  ).bind(JSON.stringify(payload), payload.updated_at).run();
+  return { enabled: true, ...payload };
+}
+
 const PANEL_KARINE_SCRIPT = `<section class="card" id="karine-card"><h2>🔎 Busca, resumo e catálogo — controle</h2>
 <p class="hint">Feedback da Karine: sugestões enquanto digita (começo do nome e erro de escrita, ex. “call” e “Cau of dute 2”) e textos em <strong>resumo + “Saiba mais”</strong>. Só botões: liga/desliga e a ferramenta pública obedece na hora.</p>
 <p id="karine-status" role="status">Carregando…</p>
@@ -810,19 +1003,21 @@ const PANEL_KARINE_SCRIPT = `<section class="card" id="karine-card"><h2>🔎 Bus
 <button data-setting="top100">Top 100 Steam no catálogo: …</button>
 <button data-setting="minhaLista">Desejos + biblioteca do usuário: …</button>
 <button data-setting="lancamentos">Lançamentos Steam (semanal): …</button>
+<button data-setting="catalogoAmpliado">Catálogo ampliado Steam (lotes): …</button>
 </div>
 <div class="row">
 <button data-teste-busca="call">🧪 Testar “call”</button>
 <button data-teste-busca="Cau of dute 2">🧪 Testar “Cau of dute 2”</button>
 <button id="top100-atualizar">🔄 Atualizar top 100 agora</button>
 <button id="lancamentos-atualizar">🆕 Atualizar lançamentos agora</button>
+<button id="catalogo-ampliado-atualizar">📚 Atualizar catálogo ampliado agora</button>
 </div>
 <pre id="karine-saida">Nenhum teste rodado ainda.</pre></section>
 <script>
 (function(){
 var cfg={};
 function desenhar(){
-  var rot={sugestoes:"Sugestões na busca",steam:"Completar com a Steam",resumo:"Resumo + Saiba mais",top100:"Top 100 Steam no catálogo",minhaLista:"Desejos + biblioteca do usuário",lancamentos:"Lançamentos Steam (semanal)"};
+  var rot={sugestoes:"Sugestões na busca",steam:"Completar com a Steam",resumo:"Resumo + Saiba mais",top100:"Top 100 Steam no catálogo",minhaLista:"Desejos + biblioteca do usuário",lancamentos:"Lançamentos Steam (semanal)",catalogoAmpliado:"Catálogo ampliado Steam (lotes)"};
   document.querySelectorAll("[data-setting]").forEach(function(b){
     var k=b.dataset.setting;
     b.textContent=(cfg[k]?"✅ ":"⛔ ")+rot[k]+": "+(cfg[k]?"ligado":"desligado");
@@ -867,6 +1062,7 @@ function nomePainel(g){
   if(g&&g.nome&&!g.nome_pendente)return g.nome;
   if(g&&g.top100&&g.top100.rank)return "Conferindo nome e idioma — Top 100 Steam #"+g.top100.rank;
   if(g&&g.lancamento)return "Conferindo nome e idioma — lançamento Steam (appid "+g.appid+")";
+  if(g&&g.catalogoAmpliado)return "Conferindo nome e idioma — catálogo ampliado Steam (appid "+g.appid+")";
   return "Conferindo nome e idioma — Steam (appid "+(g&&g.appid||"?")+")";
 }
 function mesclarNoPainel(games,origem){
@@ -877,6 +1073,7 @@ function mesclarNoPainel(games,origem){
     if(!atual){window.DADOS.catalogo.push(g);vistos[g.appid]=g;return}
     if(origem==="top100")atual.top100=g.top100;
     if(origem==="lancamentos")atual.lancamento=true;
+    if(origem==="catalogoAmpliado"&&g.catalogoAmpliado)atual.catalogoAmpliado=g.catalogoAmpliado;
     if((!atual.nome||atual.nome_pendente)&&g.nome&&!g.nome_pendente){
       atual.nome=g.nome;delete atual.nome_pendente;
     }
@@ -893,7 +1090,7 @@ async function atualizarEmLotes(btn,endpoint,rotulo,origem){
   btn.disabled=true;
   var anterior=-1,ultimo=null;
   try{
-    for(var tentativa=1;tentativa<=10;tentativa++){
+    for(var tentativa=1;tentativa<=30;tentativa++){
       saida.textContent=rotulo+": buscando lote "+tentativa+"…"+
         (ultimo?" Já conferidos "+ultimo.conferidos+"/"+ultimo.total+".":"");
       var r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},
@@ -910,16 +1107,18 @@ async function atualizarEmLotes(btn,endpoint,rotulo,origem){
         saida.textContent="⚠ "+rotulo+": a Steam devolveu lista vazia; nada foi alterado.";
         break;
       }
-      if(total>0&&conferidos>=total){
+      var impCompleta=!(d.importacao&&!d.importacao.completo);
+      if(d.completo===true||(total>0&&conferidos>=total&&impCompleta)){
         saida.textContent="✅ "+rotulo+": "+conferidos+"/"+total+" conferidos. Lista completa, sem nome em branco. Recarrega a ferramenta pública pra ver.";
         break;
       }
-      if(conferidos<=anterior){
+      var avanco=conferidos+(d.importacao?Number(d.importacao.paginas_feitas)||0:0);
+      if(avanco<=anterior){
         saida.textContent="⚠ "+rotulo+": parou em "+conferidos+"/"+total+" porque a Steam não avançou neste lote. Os restantes ficam como “Conferindo nome e idioma”, sem afirmar PT-BR; tenta de novo mais tarde.";
         break;
       }
-      anterior=conferidos;
-      if(tentativa===10){
+      anterior=avanco;
+      if(tentativa===30){
         saida.textContent="⚠ "+rotulo+": limite de segurança atingido em "+conferidos+"/"+total+". Os restantes ficam conferindo; um novo clique continua de onde parou.";
       }
     }
@@ -936,6 +1135,10 @@ if(btnTop)btnTop.onclick=function(){
 var btnLanc=document.getElementById("lancamentos-atualizar");
 if(btnLanc)btnLanc.onclick=function(){
   atualizarEmLotes(btnLanc,"/admin/lancamentos/refresh","Lançamentos Steam","lancamentos");
+};
+var btnAmpliado=document.getElementById("catalogo-ampliado-atualizar");
+if(btnAmpliado)btnAmpliado.onclick=function(){
+  atualizarEmLotes(btnAmpliado,"/admin/catalogo-ampliado/refresh","Catálogo ampliado Steam","catalogoAmpliado");
 };
 })();
 </script>
@@ -1074,7 +1277,7 @@ export async function autoRescanStale(env, limite = 5) {
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(Promise.allSettled([autoRescanStale(env), getTop100(env), getLancamentos(env)]));
+    ctx.waitUntil(Promise.allSettled([autoRescanStale(env), getTop100(env), getLancamentos(env), getCatalogoAmpliado(env)]));
   },
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -1111,6 +1314,14 @@ export default {
         const b = await request.json().catch(() => ({}));
         return json(request, await getLancamentos(env, { force: b.force !== false, admin: true }));
       }
+      if (url.pathname === "/catalogo-ampliado" && request.method === "GET") {
+        return json(request, await getCatalogoAmpliado(env));
+      }
+      if (url.pathname === "/admin/catalogo-ampliado/refresh" && request.method === "POST") {
+        if (!(await isAdmin(request, env))) return json(request, { error: "senha inválida" }, 401);
+        const b = await request.json().catch(() => ({}));
+        return json(request, await getCatalogoAmpliado(env, { force: b.force !== false, admin: true }));
+      }
       if (url.pathname === "/suggest" && request.method === "GET") {
         const q = url.searchParams.get("q") || "";
         if (normalize(q).length < 2) return json(request, { suggestions: [] });
@@ -1132,7 +1343,7 @@ export default {
         const vencidos = await env.DB.prepare(
           "SELECT COUNT(*) AS n FROM games WHERE COALESCE(fan_source,'') <> 'painel' AND checked_at < ?1"
         ).bind(new Date(Date.now() - 2 * DIA_MS).toISOString()).first();
-        return json(request, { ok: true, service: "tem-pt-br ajudante", versao: "2026-12-22-top100-completo",
+        return json(request, { ok: true, service: "tem-pt-br ajudante", versao: "2026-12-23-catalogo-lotes",
           agora: new Date().toISOString(), jogos: total.n, ultima_varredura: total.ultima,
           vencidos: vencidos.n, workshop_com_chave: Boolean(env.STEAM_API_KEY) });
       }
