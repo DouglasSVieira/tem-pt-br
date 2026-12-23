@@ -63,7 +63,8 @@ button.ghost{width:100%;margin-top:10px}
 .filters button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#04263a}
 .quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .quick button{min-height:48px;padding:8px 14px;border-radius:999px;font-size:.95rem}
-.counters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.counters{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}
+.counter.unk span{color:var(--amber)}
 .counter{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center}
 .counter span{display:block;font-size:1.9rem;font-weight:900;line-height:1.1;font-family:ui-monospace,monospace}
 .counter small{color:var(--muted);font-size:.82rem;line-height:1.25;display:block}
@@ -89,6 +90,13 @@ ul.games li{background:var(--panel2);border:1px solid var(--line);border-radius:
 .resultado-busca{font-weight:800;margin:14px 0 0}
 .sugestoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .sugestoes button{min-height:52px;padding:10px 16px;border-radius:999px}
+.sugestoes-busca{margin-top:8px;border:2px solid var(--blue);border-radius:14px;overflow:hidden;background:#0a1424}
+.sugestoes-busca[hidden]{display:none}
+.sugestoes-busca button{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:12px 16px;border:0;border-bottom:1px solid #22344d;border-radius:0;background:transparent;color:var(--text);text-align:left;font-weight:800;cursor:pointer}
+.sugestoes-busca button:last-child{border-bottom:0}
+.sugestoes-busca button.ativa,.sugestoes-busca button:hover{background:#12325a}
+.sugestoes-busca small{color:#b9c6d6;font-weight:700;white-space:nowrap}
+.resumo-essencial{border-left:5px solid var(--blue);padding:10px 14px;background:#0a1a2c;border-radius:0 12px 12px 0}
 footer{color:var(--muted);font-size:.95rem;margin:38px 0 10px}
 footer a{color:var(--blue);padding:6px 0;display:inline-block}
 .notice{background:#2a1e05;border:2px solid #8a6410;border-radius:14px;padding:16px;margin:14px 0}
@@ -231,7 +239,7 @@ nav.bottom a:active{color:var(--green)}
     <h1>Tem <span class="pt">PT-BR</span>?</h1>
     <p class="sub">Quais jogos da Steam têm <strong>PT-BR oficial</strong>, quais estão <strong>sem PT-BR oficial</strong> e quais já têm <strong>tradução de fã</strong> conferida. Busca o teu jogo:</p>
     <div class="chips">
-      <span class="chip"><b>101 jogos</b> conferidos na Steam</span>
+      <span class="chip" id="chip-catalogo"><b>101 jogos</b> conferidos na Steam</span>
       <span class="chip">Achou tradução de fã? <b>Linka pra todo mundo</b></span>
       <span class="chip">Grátis, <b>sem cadastro</b></span>
     </div>
@@ -240,15 +248,16 @@ nav.bottom a:active{color:var(--green)}
   <section id="buscar">
     <div class="card">
       <h2>Buscar um jogo</h2>
-      <p class="hint">Busca o jogo e olha o selo: <strong>PT-BR oficial</strong>, <strong>tradução de fã</strong> ou <strong>sem PT-BR oficial</strong>. Toca em ★ pra favoritar e, nos sem PT-BR, vota em “Queremos essa tradução”.</p>
-      <details class="guide"><summary>Como funciona a varredura automática</summary>
+      <p class="hint resumo-essencial"><strong>Resumo:</strong> digita o nome — pode errar uma letra ou escrever só o começo, as sugestões aparecem embaixo. Toca numa sugestão e olha o selo: <strong>PT-BR oficial</strong>, <strong>tradução de fã</strong> ou <strong>sem PT-BR oficial</strong>.</p>
+      <details class="guide"><summary>Saiba mais — como funciona a varredura automática</summary>
       <p class="hint">Toca no nome pra abrir na Steam, em ★ pra favoritar e, nos jogos sem PT-BR oficial, vota em “Queremos essa tradução”. Jogo <strong>sem PT-BR oficial</strong> ganha varredura automática no cartão dele: o ajudante do site tenta conferir <strong>Steam oficial, GitHub, Steam Workshop e Nexus Mods</strong> pelo servidor — fonte que ainda não terminou (o Workshop, por exemplo, enquanto a chave da Steam não estiver no ajudante) fica marcada <strong>“conferindo ainda”</strong> no cartão, com link de busca pronto, sem afirmar que conferiu tudo nem que tradução não existe. Se achar tradução de fã forte de alguém, ele <strong>guarda o link, muda o status do jogo pra todo mundo e o jogo sai da enquete</strong>; achado duvidoso fica como <strong>possível</strong>, sem trocar o selo sozinho; se não achar, fica “não encontrada na varredura” com a data — nunca “não existe”. Não achou o teu jogo no catálogo? Buscando só pelo nome, a página caça no GitHub direto com links prontos pras outras fontes; colando o <strong>link da loja ou o appid</strong> em “Minha lista”, a varredura completa do ajudante roda e o status fica guardado pra todo mundo. Pra página não ficar extensa, cada lista mostra <strong>12 jogos por página</strong>: toca nos números abaixo da lista pra mudar de página dentro da mesma seção. A busca procura no <strong>catálogo inteiro</strong>, mesmo com um filtro ativo: se o jogo estiver em outro filtro, a página mostra ele e avisa.</p>
       </details>
       <label for="busca">Nome do jogo</label>
       <div class="search-row">
-        <input id="busca" type="search" placeholder="Ex.: Persona 5 Royal, Blue Prince, Portal 2…" autocomplete="off">
+        <input id="busca" type="search" placeholder="Ex.: call, Persona 5 Royal, Portal 2…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugestoes-busca" aria-autocomplete="list">
         <button type="button" id="btn-limpar-busca">Limpar busca</button>
       </div>
+      <div id="sugestoes-busca" class="sugestoes-busca" role="listbox" aria-label="Sugestões de jogos" hidden></div>
       <div class="quick" aria-label="Buscas rápidas">
         <button type="button" data-q="Universe for Sale">Universe for Sale</button>
         <button type="button" data-q="Blue Prince">Blue Prince</button>
@@ -267,7 +276,9 @@ nav.bottom a:active{color:var(--green)}
         <div class="counter ok"><span id="c-ok">83</span><small>com PT-BR oficial</small></div>
         <div class="counter fan"><span id="c-fan">10</span><small>com tradução de fã</small></div>
         <div class="counter no"><span id="c-no">8</span><small>sem PT-BR oficial</small></div>
+        <div class="counter unk"><span id="c-unk">0</span><small>conferindo nome/idioma</small></div>
       </div>
+      <p class="hint" id="catalogo-progresso" role="status"></p>
       <p class="resultado-busca" id="resultado-busca" role="status"></p>
       <p class="hint" id="ordem-lista" style="margin:4px 0 12px"></p>
       <ul class="games" id="lista"></ul>
@@ -282,14 +293,17 @@ nav.bottom a:active{color:var(--green)}
   <section id="enquete">
     <div class="card">
       <h2>Enquete: queremos essa tradução</h2>
-      <p class="hint">Vota nos jogos <strong>sem PT-BR oficial</strong> que tu mais quer em português. A ordem dos mais votados orienta os próximos projetos, <strong>um de cada vez</strong>, e o ranking mostra só os <strong>10 mais votados</strong>.</p>
-      <details class="guide"><summary>Como funciona a enquete</summary>
+      <p class="hint resumo-essencial"><strong>Resumo:</strong> vota nos jogos <strong>sem PT-BR oficial</strong> que tu mais quer em português. Os mais votados orientam os próximos projetos, <strong>um de cada vez</strong> (ranking: só os 10 primeiros).</p>
+      <details class="guide"><summary>Saiba mais — como funciona a enquete</summary>
       <p class="hint">A enquete reúne os jogos <strong>sem PT-BR oficial</strong> cuja <strong>tradução de fã não foi encontrada</strong> — os do catálogo conferidos até 21/12/2026 (conferência manual de 20/12/2026 nas fontes principais, atualizada em 21/12/2026 com o Blue Prince saindo da enquete por ter tradução de fã) e qualquer jogo sem PT-BR que entrar pela varredura automática do ajudante e receber voto. Jogo que ganha tradução de fã sai da enquete: tanto a conferida e cadastrada na mão, quanto a que a <strong>varredura automática do ajudante encontra com força</strong> (Steam, GitHub, Workshop e Nexus) — nesse caso o link fica guardado e o status muda pra todo mundo, sem ninguém precisar cadastrar. Achado <strong>possível</strong> (outra edição, continuação, plataforma diferente) <strong>não</strong> tira o jogo da enquete nem troca o selo: fica marcado pra conferir no cartão do jogo. Vota nos que tu mais quer em português: a ordem dos mais votados é o que orienta a escolha dos próximos projetos, um de cada vez. O ranking mostra <strong>só os 10 mais votados</strong>: foco em poucos projetos, um de cada vez, bem feitos e no menor tempo possível — não uma fila de 100 projetos impossíveis de terminar.</p>
       </details>
       <div class="notice" role="note">
-        <h3>Antes de votar, lê isso com calma</h3>
-        <p><strong>Votar é mostrar interesse, não é promessa de tradução.</strong> Nem todo jogo permite tradução de fã: alguns travam nos arquivos — o texto e as imagens ficam protegidos ou inacessíveis — e nesses casos só a tradução oficial da desenvolvedora resolve. Isso já aconteceu comigo: travei num jogo por causa das imagens e só consegui depois de muito estudo. Pode acontecer de eu tentar e não conseguir.</p>
+        <h3>Antes de votar — o essencial</h3>
+        <p><strong>Votar é mostrar interesse, não é promessa de tradução.</strong> Nem todo jogo permite tradução de fã e <strong>nenhum prazo é garantido</strong>.</p>
+        <details class="guide"><summary>Saiba mais — por que não é promessa</summary>
+        <p> Nem todo jogo permite tradução de fã: alguns travam nos arquivos — o texto e as imagens ficam protegidos ou inacessíveis — e nesses casos só a tradução oficial da desenvolvedora resolve. Isso já aconteceu comigo: travei num jogo por causa das imagens e só consegui depois de muito estudo. Pode acontecer de eu tentar e não conseguir.</p>
         <p>Se isso acontecer, eu aviso aqui com sinceridade, estudo mais um pouco e, se fizer sentido, tento entrar em contato com a desenvolvedora. <strong>Nada disso é garantido, e nenhum prazo é prometido.</strong> Prefiro ser sincero agora a criar uma expectativa e não entregar do jeito combinado — e a não me encher de tarefas que talvez nem dê pra concluir. E quando um jogo não puder ser traduzido, ele sai da enquete e entra na <a href="#nao-traduziveis" style="color:var(--blue);font-weight:700">tabela de jogos que não poderão ser traduzidos</a>, com o motivo explicado, pra ninguém ficar votando e esperando à toa.</p>
+        </details>
       </div>
       <h3 style="margin-top:18px">Ranking: os 10 mais votados</h3>
       <p class="hint">A porcentagem é a fatia dos votos de cada jogo no total contado. Com poucos votos ela oscila; firma conforme mais gente vota.</p>
@@ -309,8 +323,8 @@ nav.bottom a:active{color:var(--green)}
   <section id="nao-traduziveis">
     <div class="card">
       <h2>Jogos que não poderão ser traduzidos — e o motivo</h2>
-      <p class="hint">Transparência total: quando eu tentar traduzir um jogo e não conseguir, ele <strong>sai da enquete</strong> (não adianta continuar votando e esperando) e entra nesta tabela, com o <strong>motivo informado por mim</strong>. Assim todo mundo sabe por que aquele jogo não saiu, em vez de ficar no escuro.</p>
-      <p class="hint"><strong>Estar aqui não quer dizer que o jogo está perdido pra sempre.</strong> Tem jogo que hoje eu realmente não consigo traduzir de jeito nenhum — mas nada que estudo não possa resolver um dia, ou uma ferramenta nova que apareça. Só que a demanda é muita, então não prometo prazo pra voltar num jogo travado: meu foco é nas traduções em si, entregando um projeto de cada vez, e não travar meses num jogo só enquanto os outros esperam. Se um dia eu conseguir destravar algum daqui, ele sai da tabela e volta pra fila — e eu aviso.</p>
+      <p class="hint resumo-essencial"><strong>Resumo:</strong> jogo que eu tentei e não consegui traduzir <strong>sai da enquete</strong> e entra aqui com o <strong>motivo</strong>, pra ninguém votar e esperar à toa.</p>
+      <details class="guide"><summary>Saiba mais — estar aqui não é o fim</summary><p class="hint"><strong>Estar aqui não quer dizer que o jogo está perdido pra sempre.</strong> Tem jogo que hoje eu realmente não consigo traduzir de jeito nenhum — mas nada que estudo não possa resolver um dia, ou uma ferramenta nova que apareça. Só que a demanda é muita, então não prometo prazo pra voltar num jogo travado: meu foco é nas traduções em si, entregando um projeto de cada vez, e não travar meses num jogo só enquanto os outros esperam. Se um dia eu conseguir destravar algum daqui, ele sai da tabela e volta pra fila — e eu aviso.</p></details>
       <ul class="legend reasons">
         <li><span class="reason dev">Desenvolvedora não autorizou</span><span>A desenvolvedora entrou em contato comigo e pediu pra eu não traduzir. Eu respeito a decisão dela e paro por aí.</span></li>
         <li><span class="reason oficial">Versão oficial a caminho</span><span>A desenvolvedora anunciou que vai lançar o PT-BR oficial mais pra frente. Nesse caso o certo é esperar a versão oficial, que vem melhor e sem risco.</span></li>
@@ -332,7 +346,7 @@ nav.bottom a:active{color:var(--green)}
 
 
   <section id="perfil"><h2>👤 Meu perfil (opcional)</h2>
-<p class="hint">Cria uma continha rápida pra salvar favoritos e votos, ou continua como <strong>convidado anônimo</strong> — voto de convidado conta normal, só não fica salvo no perfil. Sem e-mail: guarda tua senha, porque não tem recuperação — se esquecer, cria outra conta.</p>
+<p class="hint resumo-essencial"><strong>Resumo:</strong> conta opcional pra salvar favoritos e votos — ou continua <strong>convidado anônimo</strong>, que vota normal. Sem e-mail e sem recuperação de senha.</p>
 <div id="perfil-status" role="status"></div>
 <div id="perfil-form">
 <label>Nome de usuário <input id="perfil-nome" autocomplete="username" placeholder="Ex.: jogador123"></label>
@@ -368,7 +382,7 @@ nav.bottom a:active{color:var(--green)}
   <section id="minha-lista">
     <div class="card">
       <h2>Verificar minha lista de desejos ou biblioteca</h2>
-      <p class="hint"><strong>Começa pela lista de desejos: não precisa de chave nem de senha</strong>, só do link do teu perfil ou da tua lista (públicos). Cola o link, toca no botão verde e vê quais jogos têm PT-BR antes de comprar. A biblioteca completa é opcional e fica recolhida mais abaixo.</p>
+      <p class="hint"><strong>Começa pela lista de desejos: não precisa de chave nem de senha</strong>, só do link do teu perfil ou da tua lista (públicos). Cola o link, toca no botão verde e vê quais jogos têm PT-BR antes de comprar. A biblioteca completa é opcional e fica recolhida mais abaixo. <strong>Conferindo as duas, elas somam numa lista só, sem repetir jogo</strong> — jogo que está nas duas aparece uma vez, com os dois selos, e a contagem mostra quantos repetidos saíram. Os <strong>lançamentos recentes da Steam</strong> entram no catálogo sozinhos, atualizados <strong>uma vez por semana</strong> pelo ajudante: jogo que lançou hoje já dá pra buscar, votar e favoritar aqui.</p>
       <label for="steam-link">Link do teu perfil ou da tua lista de desejos da Steam</label>
       <input id="steam-link" type="url" inputmode="url" autocomplete="off" placeholder="Ex.: https://steamcommunity.com/id/teunome/ ou …/wishlist/id/teunome/">
       <div class="modos">
@@ -377,17 +391,17 @@ nav.bottom a:active{color:var(--green)}
       </div>
       <div class="status erro" id="erro-steam" role="alert"></div>
       <details class="guide">
-        <summary>Como funciona, sem promessa falsa</summary>
+        <summary>Saiba mais — como funciona, sem promessa falsa</summary>
         <p><strong>Lista de desejos:</strong> se o teu perfil e a tua lista estiverem <strong>públicos</strong>, a Steam entrega os jogos pela fonte oficial dela, <strong>sem chave e sem senha</strong>. Perfil ou lista privados = a Steam não entrega nada, e aqui ninguém contorna isso.</p>
         <p><strong>Biblioteca:</strong> a Steam só entrega a biblioteca completa com uma <strong>chave gratuita tua</strong> da Steam Web API (cria em <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700">steamcommunity.com/dev/apikey</a>, logado na tua conta), e os <strong>detalhes dos jogos do perfil precisam estar públicos</strong> nas <a href="https://steamcommunity.com/my/edit/settings" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700">configurações de privacidade</a>. Sem chave, a Steam recusa — testado, ela responde “não autorizado”. <strong>Nunca cola tua senha aqui</strong> (nem em site nenhum): este site não pede senha. A chave, se tu colar no campo abaixo, não é salva neste site nem enviada pra terceiros: ela vai só pra própria Steam, na consulta oficial da tua biblioteca — e, como ela viaja no link da consulta, pode ficar no histórico do teu navegador, então não compartilha esse link com ninguém.</p>
         <p>Um detalhe técnico honesto: a Steam não deixa outros sites lerem esses dados direto pelo navegador. Então o caminho é em dois passos rápidos: aqui a gente monta o <strong>link oficial da Steam</strong> com os teus jogos, tu abre, copia tudo e cola de volta aqui. Leva menos de um minuto e funciona sem cadastro neste site. A lista de desejos só traz os números dos jogos (appids), então os <strong>nomes e os idiomas dos jogos fora do catálogo</strong> a página busca sozinha na fonte oficial da Steam (é assim que ela sabe se tem PT-BR oficial, diferenciando de português de Portugal); se o navegador bloquear essa busca, ela monta o mesmo tipo de link oficial pra tu copiar e colar também — nenhum jogo fica aparecendo só como número. E pra cada jogo confirmado <strong>sem PT-BR oficial</strong>, começa a <strong>varredura automática do ajudante</strong>: ele tenta conferir pelo servidor a Steam oficial, o GitHub, o Steam Workshop e o Nexus Mods (fontes que bloqueiam leitura direta do navegador entram pelo ajudante; quando uma fonte ainda não terminou, o cartão diz <strong>“conferindo ainda”</strong> e mostra o <strong>link de busca já montado</strong>, sem afirmar que não existe tradução). Achou tradução forte: <strong>link guardado, status atualizado pra todo mundo e jogo fora da enquete</strong>. Achado duvidoso fica “possível”, sem trocar o selo. Não achou: “não encontrada na varredura” com a data — <strong>nunca afirma que não existe</strong> sem ter conferido. O status fica guardado no ajudante e é revarrido depois de 7 dias; os jogos entram numa fila e são conferidos um por um, começando pelos que estão na tela.</p>
       </details>
       <details class="guide" id="detalhes-chave">
-        <summary>Só pra biblioteca completa: chave gratuita da Steam (opcional)</summary>
+        <summary>Saiba mais — biblioteca completa: chave gratuita da Steam (opcional)</summary>
       <label for="steam-key">Chave da Steam Web API (só pra biblioteca; lista de desejos não precisa) — campo mascarado, a chave não é salva</label>
       <input id="steam-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cola tua chave só se for verificar a biblioteca (fica escondida, não é salva)">
       <details class="guide">
-        <summary>Guia rápido: criar tua chave gratuita da Steam (só pra biblioteca)</summary>
+        <summary>Saiba mais — guia rápido da chave gratuita da Steam</summary>
         <ol>
           <li>Toca no botão abaixo: abre a página oficial da Steam pra criar a chave. Se pedir, entra com a tua conta da Steam <strong>na página da Steam</strong> — nunca aqui.</li>
           <li>No campo <strong>“Domain Name”</strong> (nome de domínio), escreve qualquer nome, por exemplo <strong>tem-pt-br</strong>. É só um rótulo que a Steam pede pra registrar a chave.</li>
@@ -430,11 +444,11 @@ nav.bottom a:active{color:var(--green)}
   <section id="fonte">
     <div class="card">
       <h2>De onde vêm os dados</h2>
-      <p class="hint">Resumo: dos <span id="f-total">101</span> jogos conferidos, <strong><span id="f-ok">83</span> têm PT-BR oficial, <span id="f-fan">10</span> têm tradução de fã verificável e <span id="f-no">8</span> estão sem PT-BR oficial</strong> (números calculados do catálogo e das correções do ajudante, atualizam sozinhos). O idioma vem da página oficial de cada jogo na Steam.</p>
-      <details class="guide"><summary>Como funciona: fontes e varredura em detalhe</summary>
+      <p class="hint">Resumo: o catálogo ampliado tem <span id="f-total">101</span> jogos; <span id="f-conferidos">101</span> já estão conferidos: <strong><span id="f-ok">83</span> têm PT-BR oficial, <span id="f-fan">10</span> têm tradução de fã verificável e <span id="f-no">8</span> estão sem PT-BR oficial</strong>. Outros <span id="f-unk">0</span> ainda estão <strong>conferindo nome/idioma</strong> e ficam fora dessas três contas até a Steam responder (números calculados do catálogo e das correções do ajudante, atualizam sozinhos).</p>
+      <details class="guide"><summary>Saiba mais — fontes e varredura em detalhe</summary>
       <p>O idioma de cada jogo vem da página oficial dele na Steam (campo de idiomas suportados), consultada em 20/12/2026. PT-BR oficial só é marcado quando “Portuguese - Brazil” consta lá — português de Portugal não conta como brasileiro. Os jogos da tua lista de desejos ou biblioteca vêm da fonte oficial da Steam (Steam Web API) e são cruzados com esse catálogo aqui no teu navegador; como a lista de desejos só traz os números dos jogos, o nome de quem está fora do catálogo também vem da fonte oficial da Steam. Jogo fora do catálogo com appid tem nome e idiomas conferidos nessa mesma fonte oficial, direto no navegador; só fica “não conferido” se a Steam não devolver os dados ou se tu colar só o nome, sem appid — sem chute em nenhum caso.</p>
       <p class="hint"><strong>Varredura automática de tradução de fã:</strong> pra qualquer jogo sem PT-BR oficial com appid — do catálogo, da tua biblioteca, da lista de desejos ou da lista colada — o <strong>ajudante do site</strong> (um programinha gratuito na Cloudflare, feito pra isso) confere pelo servidor a <strong>Steam oficial</strong> (PT-BR oficial?), o <strong>GitHub</strong>, os <strong>guias da Steam</strong> (achado em guia entra como possível, pra conferência), o <strong>Steam Workshop</strong> e o <strong>Nexus Mods</strong>. Achou tradução forte de alguém: ele <strong>guarda o link e a fonte, muda o status do jogo pra todo mundo e o jogo sai da enquete</strong>. Achado duvidoso (outra edição, continuação) fica como <strong>possível</strong>, sem trocar o selo sozinho. Não achou: fica “não encontrada na varredura” com a data e o estado de cada fonte — <strong>nunca afirma que não existe</strong>. Fonte que não responde ou fica “conferindo” (o Workshop, por exemplo, enquanto a chave da Steam não estiver no ajudante) entra com o <strong>link de busca pronto</strong> no cartão. O status guardado vale por 7 dias e depois é revarrido. Busca só pelo nome, sem appid, não passa pelo ajudante: caça no GitHub direto pelo navegador, com links pras outras fontes. Os votos também contam pelo ajudante (um por jogo por aparelho, só com um código embaralhado do aparelho), o ranking público mostra só o top 10 real; a lista completa fica só no painel privado do Douglas, fora desta página.</p>
-      <p class="hint">Dos <span id="d-total">101</span> jogos conferidos: <strong><span id="d-ok">83</span> têm PT-BR oficial</strong> (o Tavern Legends entrou nessa lista: ganhou PT-BR oficial na atualização 1.1, de 13/12/2026), <strong><span id="d-fan">10</span> têm tradução de fã verificável</strong> — <span id="d-lista-fa">Blue Prince, Brothers in Arms: Road to Hill 30, CrossCode, Defilade, Don’t Starve Together, OMORI, Persona 5 Royal, SIGNALIS, Undertale e Universe for Sale</span>, cada um com link, estado e ressalvas no cartão do jogo — e <strong><span id="d-no">8</span> estão sem PT-BR oficial e com tradução de fã não encontrada na varredura</strong>, incluindo o Foxhole, que só tem português de Portugal. “Não encontrada na varredura” não afirma que não exista: só afirma que ela não apareceu no GitHub, no Nexus Mods, na Steam, nos sites de tradução e nas comunidades consultadas — se tu conhecer uma, manda pelo pedido de jogo com os créditos.</p>
+      <p class="hint">Dos <span id="d-total">101</span> jogos do catálogo ampliado (<span id="d-conferidos">101</span> conferidos e <span id="d-unk">0</span> ainda conferindo nome/idioma): <strong><span id="d-ok">83</span> têm PT-BR oficial</strong> (o Tavern Legends entrou nessa lista: ganhou PT-BR oficial na atualização 1.1, de 13/12/2026), <strong><span id="d-fan">10</span> têm tradução de fã verificável</strong> — <span id="d-lista-fa">Blue Prince, Brothers in Arms: Road to Hill 30, CrossCode, Defilade, Don’t Starve Together, OMORI, Persona 5 Royal, SIGNALIS, Undertale e Universe for Sale</span>, cada um com link, estado e ressalvas no cartão do jogo — e <strong><span id="d-no">8</span> estão sem PT-BR oficial e com tradução de fã não encontrada na varredura</strong>, incluindo o Foxhole, que só tem português de Portugal. “Não encontrada na varredura” não afirma que não exista: só afirma que ela não apareceu no GitHub, no Nexus Mods, na Steam, nos sites de tradução e nas comunidades consultadas — se tu conhecer uma, manda pelo pedido de jogo com os créditos.</p>
       <p class="hint">Um cuidado com edição: o <strong>Dragon Quest XI</strong> do catálogo é o XI original, e a tradução de fã completa que existe é só do <strong>XI S Definitive Edition</strong> — ela não traduz o XI original, por isso ele continua marcado como sem PT-BR e segue na enquete, com esse aviso no cartão dele.</p>
       </details>
     </div>
@@ -660,7 +674,10 @@ function estadoDe(jogo) {
     if (r.status === "fan_found") return "fan";
     return "sem";
   }
-  if (r && r.status === "official") return "com";
+  if (r && r.status === "official" && !jogo.nome_pendente) return "com";
+  if (TRADUCOES_FA[String(jogo.appid)] && !jogo.nome_pendente) return "fan";
+  if ((jogo.nome_pendente || jogo.ptbr === null || jogo.ptbr === undefined) &&
+      !bloqueioDe(jogo)) return "desconhecido";
   if (jogo.ptbr) return "com";
   if (TRADUCOES_FA[String(jogo.appid)]) return "fan";
   if (r && r.status === "fan_found") return "fan";
@@ -681,6 +698,12 @@ function detalheDe(jogo) {
   if (rAj && rAj.status === "official" && !jogo.ptbr) {
     return "PT-BR oficial confirmado pelo ajudante direto na Steam" +
       (dataAjudante(rAj.checked_at) ? " em " + dataAjudante(rAj.checked_at) : "") + ".";
+  }
+  if (e === "desconhecido") {
+    if (jogo.top100) return "Entrou pelo Top 100 da Steam (#" + jogo.top100.rank +
+      ") e nome/idioma ainda estão conferindo em lotes — ninguém afirma que tem ou não tem PT-BR até a Steam responder.";
+    if (jogo.lancamento) return "Entrou pelos lançamentos recentes da Steam e nome/idioma ainda estão conferindo em lotes — ninguém afirma que tem ou não tem PT-BR até a Steam responder.";
+    return "Nome/idioma ainda estão conferindo — ninguém afirma que tem ou não tem PT-BR até a Steam responder.";
   }
   var notaEspecial = NOTAS_ESPECIAIS[String(jogo.appid)];
   if (e === "com") return "Português brasileiro oficial na Steam." +
@@ -727,7 +750,26 @@ function escapar(s) {
   });
 }
 function normalizar(s) {
-  return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+function nomeExibicao(jogo) {
+  if (!jogo) return "Conferindo nome e idioma — Steam";
+  var nome = String(jogo.nome || "").trim();
+  if (nome && !jogo.nome_pendente &&
+      nome.indexOf("Conferindo nome e idioma —") !== 0) return nome;
+  if (jogo.top100 && jogo.top100.rank) {
+    return "Conferindo nome e idioma — Top 100 Steam #" + jogo.top100.rank;
+  }
+  if (jogo.lancamento) {
+    return "Conferindo nome e idioma — lançamento Steam (appid " + (jogo.appid || "?") + ")";
+  }
+  return "Conferindo nome e idioma — Steam (appid " + (jogo.appid || "?") + ")";
+}
+function jogoConferidoCatalogo(jogo) {
+  return Boolean(jogo) && !jogo.nome_pendente &&
+    String(jogo.nome || "").trim() &&
+    String(jogo.nome).indexOf("Conferindo nome e idioma —") !== 0 &&
+    jogo.ptbr !== null && jogo.ptbr !== undefined;
 }
 var SELO = { com: ["ok", "Tem PT-BR oficial"], fan: ["fan", "Tradução de fã"], sem: ["no", "Sem PT-BR oficial"], bloqueado: ["blocked", "Não poderá ser traduzido"], desconhecido: ["unk", "Conferindo…"] };
 
@@ -792,9 +834,10 @@ function noCatalogo(appid) {
 function itemHTML(jogo, posicao) {
   var e = estadoEfetivo(jogo);
   var selo = SELO[e];
+  var nomeVisivel = nomeExibicao(jogo);
   var nome = jogo.appid
-    ? '<a href="https://store.steampowered.com/app/' + jogo.appid + '/" target="_blank" rel="noopener">' + escapar(jogo.nome) + "</a>"
-    : escapar(jogo.nome);
+    ? '<a href="https://store.steampowered.com/app/' + jogo.appid + '/" target="_blank" rel="noopener">' + escapar(nomeVisivel) + "</a>"
+    : escapar(nomeVisivel);
   if (posicao) nome = '<span class="rank-pos">' + posicao + "</span>" + nome;
   var extra = "";
   var rAjItem = registroAjudante(jogo);
@@ -813,15 +856,17 @@ function itemHTML(jogo, posicao) {
     acoes = '<div class="actions">';
     if (e === "sem") {
       acoes += '<button type="button" class="vote" data-votar="' + jogo.appid +
-        '" data-votar-nome="' + escapar(jogo.nome) + '" aria-pressed="' + votou + '"' +
+        '" data-votar-nome="' + escapar(nomeVisivel) + '" aria-pressed="' + votou + '"' +
         (enviando ? " disabled" : "") + ">" +
         (enviando ? "Contando teu voto no ajudante…"
           : pendente ? "Voto pendente neste navegador — toca pra tentar contar de novo"
           : votou ? "✓ Voto contado pelo ajudante — queremos essa tradução"
           : "Queremos essa tradução") + "</button>";
     }
-    acoes += '<button type="button" data-pesquisar="' + jogo.appid +
-      '" data-pesquisar-nome="' + escapar(jogo.nome) + '">🔎 Procurar tradução agora</button>';
+    if (!jogo.nome_pendente && String(jogo.nome || "").trim()) {
+      acoes += '<button type="button" data-pesquisar="' + jogo.appid +
+        '" data-pesquisar-nome="' + escapar(nomeVisivel) + '">🔎 Procurar tradução agora</button>';
+    }
     if (noCatalogo(jogo.appid)) {
       acoes += '<button type="button" class="fav" data-favoritar="' + jogo.appid + '" aria-pressed="' + fav + '" aria-label="' +
         (fav ? "Remover dos favoritos" : "Adicionar aos favoritos") + '">' + (fav ? "★ Favorito" : "☆ Favoritar") + "</button>";
@@ -831,12 +876,12 @@ function itemHTML(jogo, posicao) {
   if (!noCatalogo(jogo.appid) && (e === "desconhecido" || e === "sem")) {
     var tituloPedido = jogo.nomePendente && jogo.appid
       ? "Pedido de jogo (appid " + jogo.appid + ")"
-      : "Pedido de jogo: " + jogo.nome;
+      : "Pedido de jogo: " + nomeVisivel;
     var corpoPedido = jogo.appid
-      ? "Jogo: " + (jogo.nomePendente ? "appid " + jogo.appid + " (nome ainda não buscado)" : jogo.nome) + "\nSteam: https://store.steampowered.com/app/" + jogo.appid + "/\n\n" + (e === "sem"
+      ? "Jogo: " + (jogo.nomePendente || jogo.nome_pendente ? "appid " + jogo.appid + " (nome ainda conferindo)" : nomeVisivel) + "\nSteam: https://store.steampowered.com/app/" + jogo.appid + "/\n\n" + (e === "sem"
           ? "A página confirmou na Steam que não tem PT-BR oficial. Quero que ele entre no catálogo; a varredura automática e o voto já funcionam pelo ajudante."
           : "Quero saber se tem PT-BR oficial ou tradução de fã, e votar se não tiver.")
-      : "Jogo: " + jogo.nome + "\n\nQuero saber se tem PT-BR oficial ou tradução de fã, e votar se não tiver.";
+      : "Jogo: " + nomeVisivel + "\n\nQuero saber se tem PT-BR oficial ou tradução de fã, e votar se não tiver.";
     acoes += '<div class="actions"><a target="_blank" rel="noopener" href="' +
       urlPedido(tituloPedido, corpoPedido) +
       '">' + (e === "sem" ? "Pedir pra entrar no catálogo" : "Pedir esse jogo") + "</a></div>";
@@ -844,6 +889,11 @@ function itemHTML(jogo, posicao) {
   var textoSelo = (e === "fan" && TRADUCOES_FA[String(jogo.appid)] && TRADUCOES_FA[String(jogo.appid)].selo) ||
     (e === "fan" && rAjItem && rAjItem.status === "fan_found" ? "Tradução de fã encontrada" : selo[1]);
   var selos = '<span class="badge ' + selo[0] + '">' + textoSelo + "</span>";
+  if (jogo.lancamento) selos += '<span class="badge">🆕 Lançamento Steam</span>';
+  if (jogo.origens) jogo.origens.forEach(function (o) {
+    selos += '<span class="badge">' + (o === "desejos" ? "❤️ Na tua lista de desejos" : "📚 Na tua biblioteca") + "</span>";
+  });
+  if (jogo.top100) selos += '<span class="badge">🏆 Top 100 Steam #' + jogo.top100.rank + " · " + Number(jogo.top100.current || 0).toLocaleString("pt-BR") + " jogando</span>";
   var grafico = "";
   if (jogo.grafico) {
     var pct = jogo.grafico.pct;
@@ -853,7 +903,7 @@ function itemHTML(jogo, posicao) {
       selos = '<span class="badge ' + st[0] + '">' + st[1] + "</span>" + selos;
     }
     grafico = '<div class="chart">' +
-      '<div class="bar-track" role="progressbar" aria-label="Aprovação de ' + escapar(jogo.nome) +
+      '<div class="bar-track" role="progressbar" aria-label="Aprovação de ' + escapar(nomeVisivel) +
         '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + (pct === null ? 0 : pct) + '">' +
       '<div class="bar-fill ' + faixa + '" style="width:' + (pct === null ? 0 : pct) + '%"></div>' +
       '<span class="bar-tick" style="left:60%"></span><span class="bar-tick" style="left:90%"></span></div>' +
@@ -879,7 +929,9 @@ function linhasEnquete() {
   if (rankingAjudante && Array.isArray(rankingAjudante.top10)) {
     return rankingAjudante.top10.map(function (r) {
       var doCatalogo = CATALOGO.filter(function (c) { return c.appid === Number(r.appid); })[0];
-      var jogo = doCatalogo || { appid: Number(r.appid), nome: r.name, ptbr: false, ptpt: false, idiomas: 0 };
+      var jogo = doCatalogo || { appid: Number(r.appid),
+        nome: r.name || "", nome_pendente: !r.name,
+        ptbr: r.name ? false : null, ptpt: false, idiomas: 0 };
       return { jogo: jogo, votou: votos.indexOf(jogo.appid) !== -1 &&
           votosPendentes.indexOf(jogo.appid) === -1,
         contagem: Number(r.votes) || 0, pct: Number(r.percent) || 0,
@@ -900,7 +952,7 @@ function linhasEnquete() {
       var pa = a.status ? pesoStatus[a.status] : 3;
       var pb = b.status ? pesoStatus[b.status] : 3;
       return pa - pb || (b.votou - a.votou) ||
-        a.jogo.nome.localeCompare(b.jogo.nome);
+        nomeExibicao(a.jogo).localeCompare(nomeExibicao(b.jogo));
     });
 }
 function buscarRanking() {
@@ -943,7 +995,9 @@ function renderizarRanking() {
   document.getElementById("ranking-nota").textContent = nota;
   document.getElementById("ranking").innerHTML = top10.length ? top10.map(function (l, i) {
     var j = l.jogo;
-    var copia = { appid: j.appid, nome: j.nome, ptbr: j.ptbr, ptpt: j.ptpt, idiomas: j.idiomas,
+    var copia = { appid: j.appid, nome: nomeExibicao(j), nome_pendente: j.nome_pendente,
+      top100: j.top100, lancamento: j.lancamento,
+      ptbr: j.ptbr, ptpt: j.ptpt, idiomas: j.idiomas,
       detalhe: detalheDe(j),
       grafico: { pct: l.pct, status: l.status,
         votosTexto: l.contagem !== null
@@ -958,7 +1012,7 @@ function renderizarRanking() {
    vazio sincero em vez de inventar exemplo. */
 function renderizarBloqueados() {
   var linhas = CATALOGO.filter(function (j) { return bloqueioDe(j); })
-    .sort(function (a, b) { return a.nome.localeCompare(b.nome); });
+    .sort(function (a, b) { return nomeExibicao(a).localeCompare(nomeExibicao(b)); });
   var conta = function (s) {
     return linhas.filter(function (j) { return bloqueioDe(j).situacao === s; }).length;
   };
@@ -975,7 +1029,7 @@ function renderizarBloqueados() {
         var motivo = MOTIVOS[b.motivo] || MOTIVOS.tentei;
         return "<tr>" +
           '<td class="game" data-label="Jogo"><a href="https://store.steampowered.com/app/' + j.appid +
-            '/" target="_blank" rel="noopener">' + escapar(j.nome) + "</a>" +
+            '/" target="_blank" rel="noopener">' + escapar(nomeExibicao(j)) + "</a>" +
             (b.data ? "<small>Informado em " + escapar(b.data) + "</small>" : "") + "</td>" +
           '<td data-label="Motivo"><span class="reason ' + motivo[0] + '">' + motivo[1] + "</span></td>" +
           '<td class="why" data-label="Explicação">' + escapar(b.explicacao || "Sem explicação detalhada ainda.") + "</td>" +
@@ -1014,23 +1068,276 @@ function distanciaEdicao(a, b) {
   }
   return anterior[n];
 }
-function sugestoesPara(termo) {
-  if (!termo || termo.length < 3) return [];
-  var limite = Math.max(2, Math.floor(termo.length / 3));
-  return CATALOGO.map(function (j) {
-    var nome = normalizar(j.nome);
-    var dist = distanciaEdicao(termo, nome);
-    nome.split(" ").forEach(function (parte) {
-      if (parte.length >= 3) dist = Math.min(dist, distanciaEdicao(termo, parte) + (termo.indexOf(" ") === -1 ? 0 : 2));
+function pontuarSugestao(termo, nome) {
+  var alvo = normalizar(nome);
+  var tokensTermo = termo.split(" ").filter(Boolean);
+  var tokensNome = alvo.split(" ").filter(Boolean);
+  var score = 999;
+  if (alvo === termo) score = 0;
+  else if (alvo.indexOf(termo) === 0) score = 1;
+  else if (tokensNome.some(function (t) { return t.indexOf(termo) === 0; })) score = 2;
+  else if (alvo.indexOf(termo) !== -1) score = 3;
+  var distFrase = distanciaEdicao(termo, alvo);
+  score = Math.min(score, 4 + distFrase);
+  if (tokensTermo.length > 1) {
+    var soma = 0, ok = true;
+    tokensTermo.forEach(function (tt) {
+      var melhor = 99;
+      tokensNome.forEach(function (tn) {
+        melhor = Math.min(melhor, distanciaEdicao(tt, tn));
+        if (tn.indexOf(tt) === 0) melhor = Math.min(melhor, 0);
+      });
+      if (melhor > 2) ok = false;
+      soma += melhor;
     });
-    var prefixo = 0;
-    while (prefixo < Math.min(termo.length, nome.length) && termo[prefixo] === nome[prefixo]) prefixo++;
-    return { jogo: j, dist: dist, prefixo: prefixo };
-  }).filter(function (x) {
-    return x.dist <= limite || x.prefixo >= Math.max(4, termo.length - 2);
-  }).sort(function (a, b) {
-    return a.dist - b.dist || b.prefixo - a.prefixo || a.jogo.nome.localeCompare(b.jogo.nome);
-  }).slice(0, 4);
+    if (ok) score = Math.min(score, 4 + soma);
+  } else if (tokensTermo.length === 1) {
+    tokensNome.forEach(function (tn) {
+      score = Math.min(score, 4 + distanciaEdicao(tokensTermo[0], tn));
+    });
+  }
+  return score;
+}
+function sugestoesPara(termo) {
+  if (!termo || termo.length < 2) return [];
+  var limite = termo.length <= 4 ? 6 : 4 + Math.max(2, Math.floor(termo.length / 3));
+  return CATALOGO.map(function (j) {
+    return { jogo: j, dist: pontuarSugestao(termo, nomeExibicao(j)) };
+  }).filter(function (x) { return x.dist <= limite; })
+    .sort(function (a, b) { return a.dist - b.dist || nomeExibicao(a.jogo).localeCompare(nomeExibicao(b.jogo)); })
+    .slice(0, 6);
+}
+/* Sugestoes enquanto digita (feedback da Karine, 22/12): comeco do nome
+   ("call") e erro de escrita ("Cau of dute 2") mostram opcoes tocaveis.
+   Catalogo responde na hora, neste aparelho; o ajudante completa com a
+   Steam (jogo fora do catalogo, ex. Call of Duty) e corrige a escrita.
+   Se o ajudante nao responder, ficam as do catalogo — nunca trava. */
+var configFerramenta = { sugestoes: true, steam: true, resumo: true, top100: true, minhaLista: true, lancamentos: true };
+var CATALOGO_BASE = CATALOGO.slice();
+var TOP100_STEAM = [];
+var LANCAMENTOS_STEAM = [];
+/* Catalogo sem repetir: base (biblioteca/desejos do Douglas) + top 100
+   + lancamentos da semana mesclam por appid; jogo repetido fica um so,
+   ganhando os selos (top100/lancamento) das outras listas. */
+function normalizarJogoCatalogo(g, posicao) {
+  var jogo = Object.assign({}, g);
+  var nome = String(jogo.nome || "").trim();
+  if (!nome || jogo.nome_pendente ||
+      nome.indexOf("Conferindo nome e idioma —") === 0) {
+    jogo.nome_pendente = true;
+    jogo.nome = jogo.top100 && jogo.top100.rank
+      ? "Conferindo nome e idioma — Top 100 Steam #" + jogo.top100.rank
+      : jogo.lancamento
+        ? "Conferindo nome e idioma — lançamento Steam" +
+          (posicao ? " #" + posicao : " (appid " + (jogo.appid || "?") + ")")
+        : "Conferindo nome e idioma — Steam (appid " + (jogo.appid || "?") + ")";
+  }
+  if (jogo.ptbr === undefined) jogo.ptbr = null;
+  return jogo;
+}
+function mesclarJogoCatalogo(atual, novo) {
+  if (novo.top100) atual.top100 = novo.top100;
+  if (novo.lancamento) atual.lancamento = true;
+  if ((atual.nome_pendente || !String(atual.nome || "").trim()) &&
+      novo.nome && !novo.nome_pendente) {
+    atual.nome = novo.nome;
+    delete atual.nome_pendente;
+  }
+  if ((atual.ptbr === null || atual.ptbr === undefined) &&
+      novo.ptbr !== null && novo.ptbr !== undefined) {
+    atual.ptbr = novo.ptbr;
+    atual.ptpt = novo.ptpt;
+    atual.idiomas = novo.idiomas;
+  }
+  return normalizarJogoCatalogo(atual);
+}
+function reconstruirCatalogo() {
+  var porId = {};
+  CATALOGO_BASE.forEach(function (g) {
+    porId[g.appid] = normalizarJogoCatalogo(g);
+  });
+  if (configFerramenta.top100) TOP100_STEAM.forEach(function (g) {
+    var jogo = normalizarJogoCatalogo(g);
+    porId[g.appid] = porId[g.appid]
+      ? mesclarJogoCatalogo(porId[g.appid], jogo) : jogo;
+  });
+  if (configFerramenta.lancamentos) LANCAMENTOS_STEAM.forEach(function (g, i) {
+    var jogo = normalizarJogoCatalogo(g, i + 1);
+    porId[g.appid] = porId[g.appid]
+      ? mesclarJogoCatalogo(porId[g.appid], jogo) : jogo;
+  });
+  CATALOGO = Object.keys(porId).map(function (k) { return porId[k]; });
+}
+var progressoCatalogo = { top100: null, lancamentos: null };
+var carregandoListaSteam = { top100: false, lancamentos: false };
+function textoProgressoCatalogo() {
+  var partes = [];
+  [["top100", "Top 100 Steam"], ["lancamentos", "Lançamentos Steam"]]
+    .forEach(function (par) {
+      var p = progressoCatalogo[par[0]];
+      if (!p || !p.total) return;
+      if (p.completo) {
+        partes.push(par[1] + ": " + p.conferidos + "/" + p.total + " conferidos.");
+      } else if (p.parou) {
+        partes.push(par[1] + ": " + p.conferidos + "/" + p.total +
+          " conferidos; o restante ficou como “Conferindo nome e idioma” porque a Steam não avançou agora.");
+      } else {
+        partes.push(par[1] + ": conferindo nome e idioma em lotes — " +
+          p.conferidos + "/" + p.total + " prontos.");
+      }
+    });
+  return partes.join(" ");
+}
+function esperarCatalogo(ms) {
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+/* A página continua os lotes sozinha, um pedido por vez: cada resposta
+   do ajudante confere até 24 jogos. Para no completo, no limite de
+   segurança ou quando um lote não avança — nunca em loop infinito. */
+function carregarListaSteam(tipo) {
+  if (carregandoListaSteam[tipo]) return Promise.resolve();
+  carregandoListaSteam[tipo] = true;
+  var endpoint = tipo === "top100" ? "/top100" : "/lancamentos";
+  var maxTentativas = tipo === "top100" ? 8 : 5;
+  var anterior = -1;
+  function tentativa(numero) {
+    return fetchAjudante(endpoint, {}, 20000).then(function (dados) {
+      if (!dados || dados.enabled === false || !Array.isArray(dados.games)) {
+        if (dados && dados.settings) aplicarConfig(dados.settings);
+        if (tipo === "top100") TOP100_STEAM = [];
+        else LANCAMENTOS_STEAM = [];
+        progressoCatalogo[tipo] = null;
+        reconstruirCatalogo();
+        renderizar();
+        return null;
+      }
+      if (dados.settings) aplicarConfig(dados.settings);
+      if (tipo === "top100") TOP100_STEAM = dados.games;
+      else LANCAMENTOS_STEAM = dados.games;
+      var total = Number(dados.total || dados.games.length);
+      var conferidos = Number(dados.conferidos);
+      if (!isFinite(conferidos)) {
+        conferidos = dados.games.filter(jogoConferidoCatalogo).length;
+      }
+      var completo = total > 0 && conferidos >= total;
+      progressoCatalogo[tipo] = { total: total, conferidos: conferidos,
+        completo: completo, parou: false };
+      reconstruirCatalogo();
+      renderizar();
+      if (completo) return dados;
+      if (conferidos <= anterior || numero >= maxTentativas) {
+        progressoCatalogo[tipo].parou = true;
+        renderizar();
+        return dados;
+      }
+      anterior = conferidos;
+      return esperarCatalogo(350).then(function () {
+        return tentativa(numero + 1);
+      });
+    });
+  }
+  return tentativa(1).catch(function () {
+    var p = progressoCatalogo[tipo];
+    if (p && !p.completo) p.parou = true;
+    renderizar();
+  }).then(function () {
+    carregandoListaSteam[tipo] = false;
+  });
+}
+function carregarLancamentos() { return carregarListaSteam("lancamentos"); }
+function carregarTop100() { return carregarListaSteam("top100"); }
+var sugestoesAtuais = [], indiceSugestao = -1, timerSugestao = null, seqSugestao = 0;
+var jogoExternoSelecionado = null;
+function sugestoesLocais(termo) {
+  return sugestoesPara(termo).map(function (x) {
+    return { nome: nomeExibicao(x.jogo), appid: x.jogo.appid, rotulo: "no catálogo" };
+  });
+}
+function desenharSugestoes() {
+  var caixa = document.getElementById("sugestoes-busca");
+  var input = document.getElementById("busca");
+  if (!configFerramenta.sugestoes || !sugestoesAtuais.length) {
+    caixa.hidden = true; caixa.innerHTML = "";
+    input.setAttribute("aria-expanded", "false"); return;
+  }
+  caixa.innerHTML = sugestoesAtuais.map(function (x, i) {
+    return '<button type="button" role="option" data-sugestao-indice="' + i + '"' +
+      ' aria-selected="' + (i === indiceSugestao) + '"' +
+      (i === indiceSugestao ? ' class="ativa"' : "") + '><span>' + escapar(x.nome) +
+      "</span><small>" + escapar(x.rotulo || "Steam") + "</small></button>";
+  }).join("");
+  caixa.hidden = false;
+  input.setAttribute("aria-expanded", "true");
+}
+function mesclarSugestoes(locais, remotas) {
+  var vistos = {}, saida = [];
+  locais.concat(remotas || []).forEach(function (x) {
+    var chave = x.appid ? "id" + x.appid : normalizar(x.nome);
+    if (vistos[chave] || saida.length >= 8) return;
+    vistos[chave] = 1; saida.push(x);
+  });
+  return saida;
+}
+function agendarSugestoes() {
+  var termoBruto = document.getElementById("busca").value.trim();
+  var termo = normalizar(termoBruto);
+  indiceSugestao = -1;
+  if (!configFerramenta.sugestoes || termo.length < 2) {
+    sugestoesAtuais = []; desenharSugestoes(); return;
+  }
+  sugestoesAtuais = sugestoesLocais(termo);
+  desenharSugestoes();
+  if (timerSugestao) clearTimeout(timerSugestao);
+  var seq = ++seqSugestao;
+  timerSugestao = setTimeout(function () {
+    fetchAjudante("/suggest?q=" + encodeURIComponent(termoBruto), {}, 6000)
+      .then(function (dados) {
+        if (seq !== seqSugestao) return;
+        if (dados && dados.settings) aplicarConfig(dados.settings);
+        var remotas = ((dados && dados.suggestions) || []).map(function (x) {
+          return { nome: x.name, appid: x.appid,
+            rotulo: x.corrected ? "você quis dizer" : "na Steam" };
+        });
+        sugestoesAtuais = mesclarSugestoes(sugestoesLocais(termo), remotas);
+        desenharSugestoes();
+      }).catch(function () { /* ficam as locais */ });
+  }, 250);
+}
+function escolherSugestao(x) {
+  if (!x) return;
+  document.getElementById("busca").value = x.nome;
+  definirFiltro("todos");
+  jogoExternoSelecionado = x.appid && !noCatalogo(x.appid)
+    ? { appid: x.appid, nome: x.nome, estado: "desconhecido",
+        detalhe: "Fora do catálogo conferido — conferindo PT-BR oficial e tradução de fã pelo ajudante, direto na Steam e nas outras fontes." }
+    : null;
+  sugestoesAtuais = []; indiceSugestao = -1; desenharSugestoes();
+  paginas.lista = 1;
+  renderizar();
+  document.getElementById("lista").scrollIntoView({ block: "nearest" });
+}
+function aplicarConfig(cfg) {
+  if (!cfg) return;
+  configFerramenta = {
+    sugestoes: cfg.sugestoes !== false,
+    steam: cfg.steam !== false,
+    resumo: cfg.resumo !== false,
+    top100: cfg.top100 !== false,
+    minhaLista: cfg.minhaLista !== false,
+    lancamentos: cfg.lancamentos !== false
+  };
+  var secaoLista = document.getElementById("minha-lista");
+  if (secaoLista) secaoLista.hidden = !configFerramenta.minhaLista;
+  reconstruirCatalogo();
+  if (!configFerramenta.resumo) {
+    document.querySelectorAll("details.guide").forEach(function (d) { d.open = true; });
+  }
+  if (!configFerramenta.sugestoes) { sugestoesAtuais = []; desenharSugestoes(); }
+}
+function carregarConfig() {
+  fetchAjudante("/settings", {}, 6000).then(function (dados) {
+    if (dados && dados.settings) aplicarConfig(dados.settings);
+  }).catch(function () { /* padrao: tudo ligado */ });
 }
 function nomePlausivel(bruto) {
   /* Lixo de teclado nao dispara varredura nem pedido: sem vogal, tecla
@@ -1069,15 +1376,15 @@ function definirFiltro(novo) {
 function renderizar() {
   var termoBruto = document.getElementById("busca").value.trim();
   var termo = normalizar(termoBruto);
-  var ordem = { sem: 0, bloqueado: 1, fan: 2, com: 3 };
+  var ordem = { sem: 0, desconhecido: 1, bloqueado: 2, fan: 3, com: 4 };
   var porOrdem = function (a, b) {
-    return ordem[estadoDe(a)] - ordem[estadoDe(b)] || a.nome.localeCompare(b.nome);
+    return ordem[estadoDe(a)] - ordem[estadoDe(b)] || nomeExibicao(a).localeCompare(nomeExibicao(b));
   };
   /* Busca procura no catalogo INTEIRO, mesmo com filtro ativo: jogo do
      catalogo nunca aparece como "fora do catalogo" so por estar em
      outro filtro. Quem esta no filtro vem primeiro. */
   var achadosCatalogo = termo
-    ? CATALOGO.filter(function (j) { return normalizar(j.nome).indexOf(termo) !== -1; })
+    ? CATALOGO.filter(function (j) { return normalizar(nomeExibicao(j)).indexOf(termo) !== -1; })
     : CATALOGO.slice();
   var noFiltro = achadosCatalogo.filter(passaNoFiltro).sort(porOrdem);
   var foraFiltro = termo ? achadosCatalogo.filter(function (j) { return !passaNoFiltro(j); }).sort(porOrdem) : [];
@@ -1085,18 +1392,31 @@ function renderizar() {
   var nOk = CATALOGO.filter(function (j) { return estadoDe(j) === "com"; }).length;
   var jogosFa = CATALOGO.filter(function (j) { return estadoDe(j) === "fan"; });
   var nNo = CATALOGO.filter(function (j) { return estadoDe(j) === "sem"; }).length;
+  var nUnk = CATALOGO.filter(function (j) { return estadoDe(j) === "desconhecido"; }).length;
+  var nConferidos = CATALOGO.filter(jogoConferidoCatalogo).length;
   document.getElementById("c-ok").textContent = nOk;
   document.getElementById("c-fan").textContent = jogosFa.length;
   document.getElementById("c-no").textContent = nNo;
+  var cUnk = document.getElementById("c-unk");
+  if (cUnk) cUnk.textContent = nUnk;
+  var chipCatalogo = document.getElementById("chip-catalogo");
+  if (chipCatalogo) {
+    chipCatalogo.innerHTML = "<b>" + CATALOGO.length + " jogos</b> no catálogo" +
+      (nUnk ? " · " + nUnk + " conferindo nome/idioma" : " conferidos na Steam");
+  }
+  var progressoEl = document.getElementById("catalogo-progresso");
+  if (progressoEl) progressoEl.textContent = textoProgressoCatalogo();
   /* Rodape "De onde vem os dados" usa os MESMOS numeros calculados
      (catalogo + correcoes do ajudante via estadoDe), pra nunca ficar
      desatualizado quando uma correcao muda um jogo de grupo. */
   ["f-total","d-total"].forEach(function (id) { var el = document.getElementById(id); if (el) el.textContent = CATALOGO.length; });
+  ["f-conferidos","d-conferidos"].forEach(function (id) { var el = document.getElementById(id); if (el) el.textContent = nConferidos; });
+  ["f-unk","d-unk"].forEach(function (id) { var el = document.getElementById(id); if (el) el.textContent = nUnk; });
   ["f-ok","d-ok"].forEach(function (id) { var el = document.getElementById(id); if (el) el.textContent = nOk; });
   ["f-fan","d-fan"].forEach(function (id) { var el = document.getElementById(id); if (el) el.textContent = jogosFa.length; });
   ["f-no","d-no"].forEach(function (id) { var el = document.getElementById(id); if (el) el.textContent = nNo; });
   var listaFa = document.getElementById("d-lista-fa");
-  if (listaFa) listaFa.textContent = jogosFa.map(function (j) { return j.nome; })
+  if (listaFa) listaFa.textContent = jogosFa.map(function (j) { return nomeExibicao(j); })
     .sort(function (a, b) { return a.localeCompare(b); }).join(", ");
   var resultado = document.getElementById("resultado-busca");
   var ordemEl = document.getElementById("ordem-lista");
@@ -1110,7 +1430,8 @@ function renderizar() {
   } else if (termo) {
     resultado.textContent = "Nenhum resultado para “" + termoBruto + "” no catálogo.";
   } else if (filtroAtual === "todos") {
-    resultado.textContent = CATALOGO.length + " jogos no catálogo.";
+    resultado.textContent = CATALOGO.length + " jogos no catálogo, sem repetir (biblioteca/desejos do Douglas + top 100 + lançamentos da semana da Steam)" +
+      (nUnk ? " — " + nUnk + " ainda conferindo nome/idioma, fora das contas de PT-BR até a Steam responder." : ".");
   } else {
     resultado.textContent = visiveis.length + (visiveis.length === 1 ? " resultado" : " resultados") +
       " no filtro “" + ROTULO_FILTRO[filtroAtual] + "”.";
@@ -1123,7 +1444,12 @@ function renderizar() {
   var pagLista = paginar("lista", visiveis);
   document.getElementById("pager-lista").innerHTML =
     pagerHTML("lista", pagLista, "nesta busca");
-  if (visiveis.length) {
+  if (!visiveis.length && jogoExternoSelecionado &&
+      normalizar(jogoExternoSelecionado.nome) === termo) {
+    resultado.textContent = "“" + jogoExternoSelecionado.nome +
+      "” é da Steam e ainda não está no catálogo — conferindo o PT-BR dele abaixo.";
+    document.getElementById("lista").innerHTML = itemHTML(jogoExternoSelecionado);
+  } else if (visiveis.length) {
     document.getElementById("lista").innerHTML =
       pagLista.fatia.map(function (j) { return itemHTML(j); }).join("");
   } else if (!termo && filtroAtual === "favoritos") {
@@ -1136,8 +1462,8 @@ function renderizar() {
     var htmlSugestoes = sugestoes.length
       ? '<div class="detail" style="margin-top:10px">Você quis dizer…?</div><div class="sugestoes">' +
         sugestoes.map(function (x) {
-          return '<button type="button" data-sugestao="' + escapar(x.jogo.nome) + '">' +
-            escapar(x.jogo.nome) + "</button>";
+          return '<button type="button" data-sugestao="' + escapar(nomeExibicao(x.jogo)) + '">' +
+            escapar(nomeExibicao(x.jogo)) + "</button>";
         }).join("") + "</div>"
       : "";
     if (plausivel && !forte) {
@@ -1168,7 +1494,41 @@ function renderizar() {
   renderizarFavoritos();
   observarVarreduras();
 }
-document.getElementById("busca").addEventListener("input", function () { paginas.lista = 1; renderizar(); });
+document.getElementById("busca").addEventListener("input", function () {
+  paginas.lista = 1;
+  if (jogoExternoSelecionado &&
+      normalizar(document.getElementById("busca").value) !== normalizar(jogoExternoSelecionado.nome)) {
+    jogoExternoSelecionado = null;
+  }
+  renderizar();
+  agendarSugestoes();
+});
+document.getElementById("busca").addEventListener("keydown", function (ev) {
+  if (!sugestoesAtuais.length) return;
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+    ev.preventDefault();
+    indiceSugestao = ev.key === "ArrowDown"
+      ? Math.min(sugestoesAtuais.length - 1, indiceSugestao + 1)
+      : Math.max(0, indiceSugestao - 1);
+    desenharSugestoes();
+  } else if (ev.key === "Enter" && indiceSugestao >= 0) {
+    ev.preventDefault();
+    escolherSugestao(sugestoesAtuais[indiceSugestao]);
+  } else if (ev.key === "Escape") {
+    sugestoesAtuais = []; indiceSugestao = -1; desenharSugestoes();
+  }
+});
+document.getElementById("sugestoes-busca").addEventListener("click", function (ev) {
+  var btn = ev.target.closest ? ev.target.closest("[data-sugestao-indice]") : null;
+  if (btn) escolherSugestao(sugestoesAtuais[Number(btn.getAttribute("data-sugestao-indice"))]);
+});
+document.getElementById("busca").addEventListener("blur", function () {
+  setTimeout(function () {
+    var caixa = document.getElementById("sugestoes-busca");
+    caixa.hidden = true;
+    document.getElementById("busca").setAttribute("aria-expanded", "false");
+  }, 180);
+});
 document.querySelectorAll("[data-filtro]").forEach(function (btn) {
   btn.addEventListener("click", function () {
     definirFiltro(btn.getAttribute("data-filtro"));
@@ -1184,6 +1544,8 @@ document.querySelectorAll("[data-q]").forEach(function (btn) {
   });
 });
 function limparBusca() {
+  jogoExternoSelecionado = null;
+  sugestoesAtuais = []; indiceSugestao = -1; desenharSugestoes();
   document.getElementById("busca").value = "";
   paginas.lista = 1;
   renderizar();
@@ -1511,6 +1873,8 @@ function resolverNomes(resultados) {
    abre o link oficial montado aqui, copia tudo e cola de volta. */
 var steamCtx = { steamid: null, vanity: null, modo: "desejos" };
 var steamResultados = null;
+var listasSteam = { desejos: null, biblioteca: null };
+var contagemListas = null;
 function interpretarLinkSteam(texto) {
   var t = String(texto || "").trim();
   if (!t) return null;
@@ -1719,23 +2083,52 @@ function processarColadoSteam(texto) {
       estado: "desconhecido",
       detalhe: "Fora do catálogo conferido daqui (appid " + j.appid + "). Conferindo nome e PT-BR oficial direto na fonte oficial da Steam…" });
   });
-  steamResultados = resultados;
+  /* Desejos e biblioteca somam numa lista so, sem repetir: jogo nas
+     duas aparece uma vez, com os dois selos de origem. Conferir a
+     outra lista depois nao apaga a primeira. */
+  listasSteam[steamCtx.modo] = resultados;
+  var porIdLista = {}, unicos = [], repetidosLista = 0;
+  [["desejos", listasSteam.desejos], ["biblioteca", listasSteam.biblioteca]].forEach(function (par) {
+    (par[1] || []).forEach(function (j) {
+      var atual = porIdLista[j.appid];
+      if (atual) {
+        repetidosLista++;
+        if (atual.origens.indexOf(par[0]) === -1) atual.origens.push(par[0]);
+      } else {
+        j.origens = [par[0]];
+        porIdLista[j.appid] = j;
+        unicos.push(j);
+      }
+    });
+  });
+  contagemListas = {
+    desejos: listasSteam.desejos ? listasSteam.desejos.length : null,
+    biblioteca: listasSteam.biblioteca ? listasSteam.biblioteca.length : null,
+    repetidos: repetidosLista, total: unicos.length
+  };
+  steamResultados = unicos;
   paginas.steam = 1;
   renderizarSteam();
-  resolverNomes(resultados);
+  resolverNomes(unicos);
 }
 function renderizarSteam() {
   if (!steamResultados) return;
   var ordem = { sem: 0, bloqueado: 1, fan: 2, com: 3, desconhecido: 4 };
   var ordenados = steamResultados.slice().sort(function (a, b) {
     return ordem[estadoEfetivo(a)] - ordem[estadoEfetivo(b)] ||
-      a.nome.localeCompare(b.nome);
+      nomeExibicao(a).localeCompare(nomeExibicao(b));
   });
   var conta = function (e) {
     return ordenados.filter(function (j) { return estadoEfetivo(j) === e; }).length;
   };
   var rotulo = steamCtx.modo === "biblioteca" ? "biblioteca" : "lista de desejos";
-  statusSteam("Tua " + rotulo + " tem " + ordenados.length + " jogo(s): " +
+  var resumoListas = contagemListas && contagemListas.desejos !== null && contagemListas.biblioteca !== null
+    ? "Lista de desejos (" + contagemListas.desejos + ") + biblioteca (" + contagemListas.biblioteca +
+      ") = " + contagemListas.total + " jogo(s) sem repetir (" + contagemListas.repetidos +
+      " repetido(s) removido(s)). "
+    : "Tua " + rotulo + " tem " + ordenados.length + " jogo(s) sem repetir. " +
+      "Confere a outra lista também que elas somam aqui, sem duplicar. ";
+  statusSteam(resumoListas + "São " +
     conta("sem") + " sem PT-BR oficial (destacados primeiro, vota ali mesmo), " +
     conta("fan") + " com tradução de fã conferida, " + conta("com") + " com PT-BR oficial" +
     (conta("bloqueado") ? ", " + conta("bloqueado") + " que não poderá(ão) ser traduzido(s)" : "") +
@@ -2018,7 +2411,8 @@ function pesquisarTraducaoAgora(appid, nome) {
     if (dados && dados.status) {
       ajudanteStatus[appid] = dados;
       renderizar(); renderizarSteam(); renderizarManual();
-      if (dados.status === "fan_found" || dados.status === "official") buscarRanking();
+      if (dados.status === "fan_found" || dados.status === "official") carregarConfig();
+buscarRanking();
       var p2 = document.querySelector('[data-ajudante="' + appid + '"]');
       if (p2) p2.scrollIntoView({ block: "center", behavior: "smooth" });
     } else {
@@ -2185,7 +2579,7 @@ var limiteGitHubAte = 0;
 var observadorVarredura = null;
 
 function chaveVarredura(jogo) {
-  return jogo.appid ? "app-" + jogo.appid : "nome-" + normalizar(jogo.nome);
+  return jogo.appid ? "app-" + jogo.appid : "nome-" + normalizar(nomeExibicao(jogo));
 }
 function nucleoNome(nome) {
   var n = String(nome || "").replace(/[™®©]/g, "").replace(/\s+/g, " ").trim();
@@ -2215,7 +2609,7 @@ function salvarCacheVarredura(chave, entrada) {
 }
 function garantirVarredura(jogo) {
   var chave = chaveVarredura(jogo);
-  varreduraInfo[chave] = { nome: jogo.nome, appid: jogo.appid || null };
+  varreduraInfo[chave] = { nome: nomeExibicao(jogo), appid: jogo.appid || null };
   if (!varreduras[chave]) {
     var entrada = lerCacheVarredura()[chave];
     if (entrada && Date.now() - (entrada.ts || 0) < CACHE_TTL_MS && Array.isArray(entrada.resultados)) {
@@ -2313,12 +2707,12 @@ function painelVarreduraHTML(jogo) {
   var e = estadoEfetivo(jogo);
   var r = registroAjudante(jogo);
   if (e !== "sem" && e !== "desconhecido" && !r) return "";
-  if (jogo.nomePendente) return "";
-  if (/^(Buscando nome|Nome ainda|A Steam não devolveu)/.test(jogo.nome || "")) return "";
+  if (jogo.nomePendente || jogo.nome_pendente || !String(jogo.nome || "").trim()) return "";
+  if (/^(Buscando nome|Nome ainda|A Steam não devolveu|Conferindo nome e idioma)/.test(jogo.nome || "")) return "";
   if (jogo.appid) {
     return '<div class="fan-scan" data-ajudante="' + jogo.appid +
-      '" data-ajudante-nome="' + escapar(jogo.nome) + '">' +
-      conteudoAjudanteHTML(jogo.appid, jogo.nome) + "</div>";
+      '" data-ajudante-nome="' + escapar(nomeExibicao(jogo)) + '">' +
+      conteudoAjudanteHTML(jogo.appid, nomeExibicao(jogo)) + "</div>";
   }
   if (e !== "sem" && e !== "desconhecido") return "";
   var chave = garantirVarredura(jogo);
@@ -2553,6 +2947,9 @@ function carregarCorrecoesAjudante() {
   }).catch(function () { /* sem ajudante, vale o catálogo embutido */ });
 }
 renderizar();
+carregarConfig();
+carregarTop100();
+carregarLancamentos();
 carregarCorrecoesAjudante();
 buscarRanking();
 retentarVotosPendentes();
