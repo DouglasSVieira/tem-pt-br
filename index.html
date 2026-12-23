@@ -71,8 +71,18 @@ button.ghost{width:100%;margin-top:10px}
 .counter.ok span{color:var(--green)} .counter.fan span{color:var(--amber)} .counter.no span{color:var(--red)}
 ul.games{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 ul.games li{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px}
-.game-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
-.game-name{font-weight:800;font-size:1.08rem;line-height:1.3}
+.game-top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.game-name{font-weight:800;font-size:1.08rem;line-height:1.3;flex:1 1 160px;min-width:0}
+/* Capa do jogo ao lado do nome, tipo Steam (sugestao da Karine,
+   23/12). Tamanho fixo: nao empurra o layout carregando ou falhando. */
+.capa{flex:none;position:relative;width:116px;aspect-ratio:231/87;border-radius:8px;
+  overflow:hidden;background:linear-gradient(135deg,#1b2c49,#0e1728);
+  border:1px solid var(--line);display:grid;place-items:center;
+  color:var(--muted);font-size:1.3rem}
+.capa img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.capa-mini{width:64px;font-size:.95rem;border-radius:6px}
+.bloqueado-jogo{display:flex;gap:12px;align-items:center}
+@media(max-width:480px){.capa{width:88px}.capa-mini{width:56px}}
 .game-name a{color:var(--text);text-decoration:none}
 .game-name a:active{color:var(--blue)}
 .badge{flex:none;font-size:.8rem;font-weight:900;border-radius:999px;padding:5px 10px;letter-spacing:.02em}
@@ -97,7 +107,8 @@ ul.games li{background:var(--panel2);border:1px solid var(--line);border-radius:
 .fora-catalogo .game-name{font-size:1rem}
 .sugestoes-busca{margin-top:8px;border:2px solid var(--blue);border-radius:14px;overflow:hidden;background:#0a1424}
 .sugestoes-busca[hidden]{display:none}
-.sugestoes-busca button{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:12px 16px;border:0;border-bottom:1px solid #22344d;border-radius:0;background:transparent;color:var(--text);text-align:left;font-weight:800;cursor:pointer}
+.sugestoes-busca button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:54px;padding:10px 16px;border:0;border-bottom:1px solid #22344d;border-radius:0;background:transparent;color:var(--text);text-align:left;font-weight:800;cursor:pointer}
+.sugestoes-busca button .sug-nome{flex:1 1 auto;min-width:0}
 .sugestoes-busca button:last-child{border-bottom:0}
 .sugestoes-busca button.ativa,.sugestoes-busca button:hover{background:#12325a}
 .sugestoes-busca small{color:#b9c6d6;font-weight:700;white-space:nowrap}
@@ -886,6 +897,21 @@ var favoritos = lerSalvos("tem-pt-br:favoritos");
 function noCatalogo(appid) {
   return CATALOGO.some(function (j) { return j.appid === appid; });
 }
+/* Capa (capsule) da Steam pelo appid, ao lado do nome. Lazy: so
+   baixa a capa dos cartoes na tela (12 por pagina), nunca as 610.
+   Se a capsule nao existir, tenta o header; se tambem falhar, a
+   imagem sai e fica o fundo limpo com 🎮 — sem icone quebrado e
+   sem empurrar o layout. Jogo sem appid nao mostra capa. */
+function capaHTML(appid, nome, mini) {
+  var id = Number(appid);
+  if (!id || !isFinite(id)) return "";
+  var base = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/" + id + "/";
+  return '<span class="capa' + (mini ? " capa-mini" : "") + '" aria-hidden="false">🎮' +
+    '<img src="' + base + 'capsule_231x87.jpg" alt="Capa de ' + escapar(nome) + '"' +
+    ' loading="lazy" decoding="async" referrerpolicy="no-referrer"' +
+    ' onerror="if(!this.dataset.f){this.dataset.f=1;this.src=\'' + base +
+    'header.jpg\'}else{this.remove()}"></span>';
+}
 function itemHTML(jogo, posicao) {
   var e = estadoEfetivo(jogo);
   var selo = SELO[e];
@@ -971,7 +997,8 @@ function itemHTML(jogo, posicao) {
       '<span class="votes">' + escapar(jogo.grafico.votosTexto) + "</span></div></div>";
     selos = '<div class="rank-badges">' + selos + "</div>";
   }
-  return "<li><div class=\"game-top\"><div class=\"game-name\">" + nome + "</div>" +
+  return "<li><div class=\"game-top\">" + capaHTML(jogo.appid, nomeVisivel) +
+    "<div class=\"game-name\">" + nome + "</div>" +
     selos + "</div>" +
     (e === "sem"
       ? '<div class="detail">' + escapar(resumoSemPtbr(jogo)) +
@@ -1089,9 +1116,11 @@ function renderizarBloqueados() {
         var b = bloqueioDe(j);
         var motivo = MOTIVOS[b.motivo] || MOTIVOS.tentei;
         return "<tr>" +
-          '<td class="game" data-label="Jogo"><a href="https://store.steampowered.com/app/' + j.appid +
+          '<td class="game" data-label="Jogo"><span class="bloqueado-jogo">' +
+            capaHTML(j.appid, nomeExibicao(j)) +
+            '<span><a href="https://store.steampowered.com/app/' + j.appid +
             '/" target="_blank" rel="noopener">' + escapar(nomeExibicao(j)) + "</a>" +
-            (b.data ? "<small>Informado em " + escapar(b.data) + "</small>" : "") + "</td>" +
+            (b.data ? "<small>Informado em " + escapar(b.data) + "</small>" : "") + "</span></span></td>" +
           '<td data-label="Motivo"><span class="reason ' + motivo[0] + '">' + motivo[1] + "</span></td>" +
           '<td class="why" data-label="Explicação">' + escapar(b.explicacao || "Sem explicação detalhada ainda.") + "</td>" +
           '<td class="why" data-label="Situação"><strong>' +
@@ -1378,7 +1407,9 @@ function desenharSugestoes() {
   caixa.innerHTML = sugestoesAtuais.map(function (x, i) {
     return '<button type="button" role="option" data-sugestao-indice="' + i + '"' +
       ' aria-selected="' + (i === indiceSugestao) + '"' +
-      (i === indiceSugestao ? ' class="ativa"' : "") + '><span>' + escapar(x.nome) +
+      (i === indiceSugestao ? ' class="ativa"' : "") + ">" +
+      capaHTML(x.appid, x.nome, true) +
+      '<span class="sug-nome">' + escapar(x.nome) +
       "</span><small>" + escapar(x.rotulo || "Steam") + "</small></button>";
   }).join("");
   caixa.hidden = false;
