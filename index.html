@@ -71,18 +71,8 @@ button.ghost{width:100%;margin-top:10px}
 .counter.ok span{color:var(--green)} .counter.fan span{color:var(--amber)} .counter.no span{color:var(--red)}
 ul.games{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 ul.games li{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px}
-.game-top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
-.game-name{font-weight:800;font-size:1.08rem;line-height:1.3;flex:1 1 160px;min-width:0}
-/* Capa do jogo ao lado do nome, tipo Steam (sugestao da Karine,
-   23/12). Tamanho fixo: nao empurra o layout carregando ou falhando. */
-.capa{flex:none;position:relative;width:116px;aspect-ratio:231/87;border-radius:8px;
-  overflow:hidden;background:linear-gradient(135deg,#1b2c49,#0e1728);
-  border:1px solid var(--line);display:grid;place-items:center;
-  color:var(--muted);font-size:1.3rem}
-.capa img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.capa-mini{width:64px;font-size:.95rem;border-radius:6px}
-.bloqueado-jogo{display:flex;gap:12px;align-items:center}
-@media(max-width:480px){.capa{width:88px}.capa-mini{width:56px}}
+.game-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.game-name{font-weight:800;font-size:1.08rem;line-height:1.3}
 .game-name a{color:var(--text);text-decoration:none}
 .game-name a:active{color:var(--blue)}
 .badge{flex:none;font-size:.8rem;font-weight:900;border-radius:999px;padding:5px 10px;letter-spacing:.02em}
@@ -107,8 +97,7 @@ ul.games li{background:var(--panel2);border:1px solid var(--line);border-radius:
 .fora-catalogo .game-name{font-size:1rem}
 .sugestoes-busca{margin-top:8px;border:2px solid var(--blue);border-radius:14px;overflow:hidden;background:#0a1424}
 .sugestoes-busca[hidden]{display:none}
-.sugestoes-busca button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:54px;padding:10px 16px;border:0;border-bottom:1px solid #22344d;border-radius:0;background:transparent;color:var(--text);text-align:left;font-weight:800;cursor:pointer}
-.sugestoes-busca button .sug-nome{flex:1 1 auto;min-width:0}
+.sugestoes-busca button{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:12px 16px;border:0;border-bottom:1px solid #22344d;border-radius:0;background:transparent;color:var(--text);text-align:left;font-weight:800;cursor:pointer}
 .sugestoes-busca button:last-child{border-bottom:0}
 .sugestoes-busca button.ativa,.sugestoes-busca button:hover{background:#12325a}
 .sugestoes-busca small{color:#b9c6d6;font-weight:700;white-space:nowrap}
@@ -618,7 +607,7 @@ var rankingAjudante = null;
 var rankingErro = false;
 var votosPendentes = lerSalvos("tem-pt-br:votos-pendentes");
 var votosEnviando = {};
-var FONTE_ROTULO = { steam: "Steam oficial", github: "GitHub", guides: "Guias da Steam", workshop: "Steam Workshop", nexus: "Nexus Mods" };
+var FONTE_ROTULO = { steam: "Steam oficial", github: "GitHub", guides: "Guias da Steam", workshop: "Steam Workshop", nexus: "Nexus Mods", gamevicio: "GameVicio", tribogamer: "Tribo Gamer" };
 var STATUS_AJUDANTE_ROTULO = {
   official: "PT-BR oficial", fan_found: "Tradução de fã encontrada",
   possible: "Possível tradução de fã", not_found_in_scan: "Sem PT-BR oficial — tradução não encontrada na varredura"
@@ -635,7 +624,7 @@ function fontesPendentes(r) {
     if (!fontes.guides) fontes = Object.assign({}, fontes, { guides: "checking" });
   }
   if (!fontes) return [];
-  return ["steam", "github", "guides", "workshop", "nexus"].filter(function (f) {
+  return ["steam", "gamevicio", "tribogamer", "github", "guides", "workshop", "nexus"].filter(function (f) {
     return fontes[f] && fontes[f] !== "ok";
   });
 }
@@ -723,7 +712,7 @@ function resumoSemPtbr(jogo) {
     : "Sem PT-BR oficial na Steam.";
   var fa;
   if (rAj && rAj.status === "possible") {
-    fa = "Possível tradução de fã achada — confere se é deste jogo.";
+    fa = "Possível tradução de fã achada — aguardando conferência antes de divulgar.";
   } else if (rAj && rAj.status === "not_found_in_scan" && fontesPendentes(rAj).length) {
     fa = "Procurando tradução de fã ainda — a varredura não terminou.";
   } else if (rAj && rAj.status === "not_found_in_scan") {
@@ -789,10 +778,10 @@ function detalheDe(jogo) {
     : rAj && rAj.status === "not_found_in_scan"
     ? "Tradução de fã não encontrada na varredura automática" +
       (dataAjudante(rAj.checked_at) ? " de " + dataAjudante(rAj.checked_at) : "") +
-      " (Steam, GitHub, guias da Steam, Workshop e Nexus, pelo ajudante) — isso não prova que não exista; " +
+      " (GameVicio, Tribo Gamer, GitHub, guias da Steam, Workshop e Nexus, pelo ajudante) — isso não prova que não exista; " +
       "se tu conhecer uma, manda pelo pedido de jogo com os créditos de quem traduziu."
     : (jogo.top100 || jogo.lancamento || jogo.catalogoAmpliado)
-    ? "Procurando tradução de fã ainda: este jogo entrou pelas listas da Steam e a varredura automática roda quando o cartão dele aparece na tela (Steam, GitHub, guias da Steam, Workshop e Nexus, pelo ajudante) — ninguém aqui afirma que não existe tradução antes de conferir; se tu conhecer uma, manda pelo pedido de jogo com os créditos de quem traduziu."
+    ? "Procurando tradução de fã ainda: este jogo entrou pelas listas da Steam e a varredura automática roda quando o cartão dele aparece na tela (GameVicio, Tribo Gamer, GitHub, guias da Steam, Workshop e Nexus, pelo ajudante) — ninguém aqui afirma que não existe tradução antes de conferir; se tu conhecer uma, manda pelo pedido de jogo com os créditos de quem traduziu."
     : "Tradução de fã não encontrada na varredura de 20/12/2026 " +
       "(conferência manual da época nas fontes principais) — isso não prova que não exista; " +
       "se tu conhecer uma, manda pelo pedido de jogo com os créditos de quem traduziu.";
@@ -897,29 +886,6 @@ var favoritos = lerSalvos("tem-pt-br:favoritos");
 function noCatalogo(appid) {
   return CATALOGO.some(function (j) { return j.appid === appid; });
 }
-/* Capa (capsule) da Steam pelo appid, ao lado do nome. Lazy: so
-   baixa a capa dos cartoes na tela (12 por pagina), nunca as 610.
-   Se a capsule nao existir, tenta o header; se tambem falhar, a
-   imagem sai e fica o fundo limpo com 🎮 — sem icone quebrado e
-   sem empurrar o layout. Jogo sem appid nao mostra capa. */
-/* Jogos novos da Steam guardam a capa num caminho com hash que o
-   padrao capsule_231x87.jpg nao alcanca (auditoria 23/12: 150 de
-   590 sem capa no padrao). Mapa appid -> caminho exato da capsule,
-   conferido um a um na Steam. Jogo fora do mapa usa o padrao. */
-var CAPAS_EXATAS = {720830:"b7ab152f00e238d13fea1b78ea54cb30970747cf/capsule_231x87.jpg",1374490:"f58347a40fdb989309b2b738c1176f67447aec11/capsule_231x87.jpg",1412860:"c9becc4924c360572e94c54d9f58e667f28242b4/capsule_231x87.jpg",1867240:"11d3bb7607c5568c61108fe70e7c670b4940269e/capsule_231x87.jpg",2075800:"56484e8832119b4b37b3fa3a6a5ec23209cd835c/capsule_231x87.jpg",2152500:"9641ff6e39817932865b606964c31aea9e9d2c78/capsule_231x87.jpg",2215200:"4933722fc48c284f30ea2d0f9eb932c0ab3de1b5/capsule_231x87.jpg",2231020:"e8865f03b52b75ea36d73148993d0edd32635649/capsule_231x87.jpg",2272360:"58655009cee15d3af27c68a064a7a351853fea0b/capsule_231x87.jpg",2288340:"f72b0d0ef7d7beed96998f1ac0bdfb788a01845f/capsule_231x87.jpg",2483190:"9ebc00142ffce66f708dfdac28cf03959e54ca49/capsule_231x87_alt_assets_7.jpg",2524850:"fa21fa32b818bd015545a4778b9f37e89a1b06aa/capsule_231x87_alt_assets_1.jpg",2584270:"be45d87c9974a36f690480bceb01f03987a0c23a/capsule_231x87.jpg",2623190:"4efc3257aabd776d4624da40146fb021d1ef5b38/capsule_231x87.jpg",2661300:"75319f2fdb61134e51d37337a1beb610f05225a3/capsule_231x87.jpg",2828020:"89db936966e2454dffea7b819a2f68c34e86d0ac/capsule_231x87.jpg",2870790:"445964dd45c198cc6c524bb29b1dc7b519aeda09/capsule_231x87.jpg",2916700:"b54319595447ecdf726ab86d88c24acab9c5790e/capsule_231x87.jpg",2938460:"210068aed00fedfd6b876d08455a07b4faac026b/capsule_231x87.jpg",2958130:"767bbed48a0426d14562f4aba32bd30abefb79ec/capsule_231x87.jpg",2988580:"f5180652b2e44152ab1ad4f1cdc3efef1b3cec85/capsule_231x87.jpg",3059520:"343899f5928081baf1189ace48f13853e65738bb/capsule_231x87.jpg",3086720:"e557c7f902d42914a20ac2568123368ee219152b/capsule_231x87_brazilian.jpg",3219030:"d4ea06b2e49dbf8c9b3b2f96540613de960b48e1/capsule_231x87.jpg",3259780:"6861c59eb09396b7370536d494c1c1f33f684f14/capsule_231x87.jpg",3280350:"6e07f61e2585bae97d2406d45666a7ee70543792/capsule_231x87.jpg",3285880:"f952731af010fbb871ffcccf6a7c5ba56483bd51/capsule_231x87.jpg",3357650:"3e7cf55cf72a980ac94cf45d4212e8f0cb566f7f/capsule_231x87.jpg",3373660:"e0dae146ff3f347de7f3d26d3cc59977a675cfd9/capsule_231x87.jpg",3393110:"45511635dfff1b55efa06f75bccba13e4c2c174a/capsule_231x87.jpg",3472550:"e31d074beedfc9a4a03cc4e53790640698277ac4/capsule_231x87.jpg",3510740:"38b3add3aa9976b73001ef8371c12030d3b2e2e1/capsule_231x87.jpg",3513350:"2eb17198e3426603adb067d74014b5b710c01d54/capsule_231x87.jpg",3527290:"1844964d7a353e50eb3cc979ea922729d8c1b0ad/capsule_231x87.jpg",3548580:"93b90984505a42b94ff78f244d0a95e732364158/capsule_231x87.jpg",3559510:"12db32fc0f3a71163f181e004fe57db6320329c9/capsule_231x87.jpg",3564740:"976daf5b3b9d08577449111e7f8cb9bd6e6a624d/capsule_231x87_alt_assets_11.jpg",3569430:"735653b3acd9b7a27021721f51ac85fbc0cf3d8e/capsule_231x87.jpg",3579050:"a69c8c806331ea0040bae507a22e84fc7c799bfc/capsule_231x87.jpg",3585490:"c8b9465be6bfafb04508483a57dee42696e4efd1/capsule_231x87.jpg",3585800:"b983c72b34293d9ca390066178ed481110769812/capsule_231x87.jpg",3591360:"a53a3656afbf48c063fcd1810b3f340d561df9da/capsule_231x87.jpg",3599690:"1c66aeafc9af8b1ef972b5cca77e9bbf408b4783/capsule_231x87.jpg",3618030:"bcf8b4d7a14a016dfd2e549be4ec4b29ff0f3019/capsule_231x87.jpg",3618850:"2d39346926587661409d6d6ba6c2b984a4f9a843/capsule_231x87.jpg",3634430:"efe320812eac74394b332dfb7297e3e288c27fbe/capsule_231x87.jpg",3636770:"c7258556e7065e6031ac6bb9bd8c255bdfd64f56/capsule_231x87.jpg",3639010:"91365c9feb03f25216463c45b838cd343390e452/capsule_231x87.jpg",3655270:"78c36589a9b265178cd2475c2f9748e541a4c060/capsule_231x87.jpg",3669870:"b72abcdcba32cf7ff9a43e281cfe58eb2167e9df/capsule_231x87_alt_assets_0_brazilian.jpg",3681010:"19b0758706fefb5c06a6183365fd62dafe2bf914/capsule_231x87.jpg",3687810:"96e364668d4c2cc117631a87dff72543d7134ef7/capsule_231x87.jpg",3709690:"1d3072a509e8746a1e4f3084f0b89f1a77c1932f/capsule_231x87.jpg",3715020:"4f012f2afd544b0ecb36aef7fadcb14572890456/capsule_231x87.jpg",3717330:"435c187b30f2adac3e6565d3c927910c0587c4de/capsule_231x87.jpg",3717340:"78a7982f2c48b89ef00024fe4fb7134e5e4a4e03/capsule_231x87.jpg",3727090:"e6f32d929aa54d405575c408eab6dc8e452bb740/capsule_231x87.jpg",3751230:"407cd85c95ddfdfd34f71354943c44d57f7c78c3/capsule_231x87.jpg",3751260:"512cea7b8d6470681fc081ab933290bf14a8f956/capsule_231x87.jpg",3751950:"e38674a3067b5ac028974bbfb42c835d0cf27122/capsule_231x87.jpg",3764200:"64f506b9b6210df6055136e7017f2082957e5b22/capsule_231x87.jpg",3764940:"5162f6765c43e792e7b7598ee00ff2d2d6d7dd77/capsule_231x87.jpg",3768320:"db0f41898feff1b57682f6e1c6637c4a16f6408d/capsule_231x87.jpg",3768760:"3011880540e82c06fcca2226453210e713041d18/capsule_231x87_alt_assets_6.jpg",3775050:"ddb297f80379fd829a412167c780fa5e95c7e540/capsule_231x87.jpg",3793580:"1d4e5365e4c83e2dfa64aac9aa22c0924378b632/capsule_231x87.jpg",3797790:"69bee58f08475dbc59172fde51850c1eb5662a23/capsule_231x87.jpg",3812600:"fcf913006c05b4afafbfd25388bf4e3fe8bb1f04/capsule_231x87.jpg",3832490:"3f005fe97af74d60d741d22cd930745790b56722/capsule_231x87_alt_assets_0.jpg",3861270:"1201976062e1b18dc147a85dde8fadbafb592d35/capsule_231x87.jpg",3862670:"4ffb6685d97f5427df16cc85804ef2845fb5b4ea/capsule_231x87.jpg",3865150:"05cf94e83124f7e5905eecdb2b90dbaa37b4c18e/capsule_231x87.jpg",3880050:"3b89404f8b7c72ce8c61babccb67c1c81d6247c1/capsule_231x87.jpg",3892270:"162b293e92bf8be850967a85c9916daa6f68591c/capsule_231x87.jpg",3928370:"1f01b5322ef5d49be565d95897020514d11f6e0e/capsule_231x87.jpg",3932890:"236dcc64545c082a9f4382757390ce91c474ddbe/capsule_231x87.jpg",3940610:"2db4e6d46f6a657c67d41482e1bdef48cc007473/capsule_231x87_alt_assets_2.jpg",4001890:"8f65bb2b78d37a9147aa79c970a51610e6955bf1/capsule_231x87.jpg",4015260:"99a989abbfcc554d3d69f885593168ecfa753c4c/capsule_231x87.jpg",4019220:"7f07d1dd7a97e00694481ee7747940989dc5820c/capsule_231x87.jpg",4045480:"5aadcf24692f0391e15008c3f9347aec527ab267/capsule_231x87.jpg",4051150:"8acdf2394fdaa31a648157284325ffabaa5f0d0a/capsule_231x87.jpg",4078430:"13ac6002a7cd1c867f8bf2f650101fe9d91ce4f9/capsule_231x87.jpg",4080220:"b2e806003c348d3348774cddb10e5b31cd787ecf/capsule_231x87.jpg",4088360:"19d26a8bfaafc8ccba1e0008bb29e791b3cb6d11/capsule_231x87.jpg",4098230:"6752286cf091928dde84317d4abf45841eac055e/capsule_231x87.jpg",4111370:"d4a71423180ba0a3dd7a4cdb000a4df30207cc76/capsule_231x87.jpg",4115450:"aef06490c9a4ad912142fe3b766ee08a2b38ef80/capsule_231x87.jpg",4122860:"c88030f4113af2ea12d714084d16115689c9a361/capsule_231x87.jpg",4126040:"980f28e5edf08dda3c80dfe65aaa6ec074e2c138/capsule_231x87.jpg",4150720:"91de414170ea29202f38dbd457daa8616b779518/capsule_231x87.jpg",4162040:"020bcdbc840b3c97371868c5e85121c29e97e0e2/capsule_231x87_alt_assets_4.jpg",4169820:"e111ceafc532293b39f78afcf052506ddc032ea9/capsule_231x87.jpg",4173110:"b13746897cc8e46ec49c50d8e5eeec8b569cc998/capsule_231x87.jpg",4241920:"c3b3dabc6eadd5436f9465ad4b1e711d9d7238de/capsule_231x87_alt_assets_1_brazilian.jpg",4252960:"4e43756fba51dd4722b98990e18f02c9d337dd16/capsule_231x87.jpg",4259360:"323dab793597ec6d840011a4272aa37f4048a9f1/capsule_231x87.jpg",4260840:"9019bf1a7bd4bdc130d607dc7d9859b79d7cac28/capsule_231x87.jpg",4262460:"0cef00dbfabf5f15adbf8b18e84cc8ef53dce963/capsule_231x87.jpg",4262610:"cb26f7bf36ba01e0e353296be1501a66441c8e13/capsule_231x87.jpg",4309030:"fe27dc8a501fde5e38272a58e7ea31d9cfad2d86/capsule_231x87.jpg",4348910:"fbdcaecf485eb70963a0a4e37319c183a912a333/capsule_231x87_alt_assets_3_brazilian.jpg",4356430:"92d7aa92bafdd80d200ef25467a3680cf525836a/capsule_231x87.jpg",4415980:"e09b6c082437e686fc507ee8a0b08d75e7e3b239/capsule_231x87.jpg",4425200:"3bb3cd3b73512f768d789f81b92857b1ccbd1beb/capsule_231x87.jpg",4428890:"ca28666b8f14be0c7f4a7050c0b5dac1b0a04e6d/capsule_231x87.jpg",4434550:"2ac83f2b9e57c2e0e84e4d945e2ec7167889832d/capsule_231x87.jpg",4435490:"50d218e79ead2650bc6b7360995cc8dd3fbe2c29/capsule_231x87.jpg",4508340:"6f0e62bb08f8c51733173800a8aba66270432d52/capsule_231x87.jpg",4515660:"e745d6eff71e81a61d50d3dce60ca4fb67f5a6c8/capsule_231x87.jpg",4536740:"11a79e25d360e2e6608019e2262491ba356c6cbd/capsule_231x87.jpg",4557160:"e1aa365cd7efd81667790a052dfad5e597ba9573/capsule_231x87.jpg",4570720:"ad4778acc2facf46b58f6c66492e925c9efd5cb7/capsule_231x87.jpg",4576490:"4bd0ac964ae0f701937990ca144a08cd36e74f9e/capsule_231x87.jpg",4585340:"9f91d8e2ce6f06c845eb3438a1905ddd46364a18/capsule_231x87.jpg",4643090:"b27c5f262ba1f3124eba1b32749c4e6deb1e71d1/capsule_231x87_brazilian.jpg",4656000:"26ec40e7b14023610f2907cc7aba2d82604a049c/capsule_231x87_alt_assets_1.jpg",4659620:"7b2f7f9e439f377ebbe8126d0aa156dbb2c315d1/capsule_231x87.jpg",4739500:"e10e6458b4ff88002dcda514bff8e8f44adfaad3/capsule_231x87.jpg",4779890:"40b14665988522ae0fda8596d34f1a617c708bb6/capsule_231x87.jpg",4833450:"87e3dec9f91181b927c00a5aa73e804d0426c240/capsule_231x87.jpg",4887360:"47dac2289472f9369be51fdd1b77b88315d67d52/capsule_231x87.jpg",4895030:"3a1a79b0b05f166c472f8109b54bfa70d7813b02/capsule_231x87.jpg",4953020:"8292d03d533973bde6b479705e9ff47d78a0c132/capsule_231x87.jpg",4960680:"a001482c178c49453fc96179216410be0ca416d3/capsule_231x87.jpg",4984870:"2abf64a7cfd904aaa1778d0c39ab2ac743b8a30d/capsule_231x87.jpg",5099290:"56b5680b71a30d8255389ee13316daee9844b44e/capsule_231x87.jpg",5099520:"3f2dfc78b515b99d909f6c212963fbd9048ceb96/capsule_231x87.jpg",5105650:"f9011af1b4a8cea942ea3d5fd34e9018fc29b12d/capsule_231x87.jpg",5124360:"95d8a58f0ad95fabf416ea78b016c4623bdf73cb/capsule_231x87.jpg",5184600:"0d0217686dbf0fab3063b901a43d9d4961cddccc/capsule_231x87.jpg",5246700:"f458f42ddd411d9afcea778648d79fbbeff4a6b2/capsule_231x87.jpg",5257930:"d26db1ecb4bff2259f092eb1edf3681672dafb6b/capsule_231x87.jpg",5262380:"3bee451f35d22077f6bda754b0494a9fe4d82254/capsule_231x87.jpg",5275590:"4b6066e0bd584f3e24711e3f3910f18bf3964b27/capsule_231x87.jpg",5335510:"471119ea2d95fb96ad91983a5afb8681b022b433/capsule_231x87_alt_assets_0.jpg",5480770:"60c53ca9f92503375792e800d739c16697fe041c/capsule_231x87.jpg",5555420:"a7094e4d1096e75688bf2af3d53ef5090987b724/capsule_231x87.jpg",5569420:"2724c1219668378525b616c303514668c17ca7c7/capsule_231x87.jpg",5583510:"31bddd2ae17fcb2ff38868e05f679842e20c2a3e/capsule_231x87.jpg",5589670:"6af823df0bcf7678fe15d754c2c59bfa752396ea/capsule_231x87.jpg",5589680:"3003f2d8d80b4d67ce99801d4bd54bf9b59c7839/capsule_231x87.jpg",5606780:"321478a3d1accc69ffd3b8d3bcfca1a5a7068485/capsule_231x87_alt_assets_0.jpg",5628110:"3b1524052ed7c2c118ff048126e154b10994dbe4/capsule_231x87.jpg",5631240:"d18b359dc6a7b798eeb8b9862cdbe69da78a8449/capsule_231x87.jpg",5642770:"40e1f81108bae70ce38e1edc232ce85d04cfa4e1/capsule_231x87.jpg",5670970:"46a6dbb51458080f38e0a2b5a1509c8c7b33443d/capsule_231x87.jpg",5687430:"58c84755bf82c651a3f2a813fa77758939ed23b7/capsule_231x87.jpg",5687670:"aeb4c4732b893f9b48d217dbd7c5cd5bc25087dd/capsule_231x87.jpg",5780980:"c9a995ae5d5b9909194fff06e8f30e6c6c3bac65/capsule_231x87.jpg"};
-function capaHTML(appid, nome, mini) {
-  var id = Number(appid);
-  if (!id || !isFinite(id)) return "";
-  var base = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/" + id + "/";
-  var primeira = CAPAS_EXATAS[id] ? base + CAPAS_EXATAS[id] : base + "capsule_231x87.jpg";
-  return '<span class="capa' + (mini ? " capa-mini" : "") + '" aria-hidden="false">🎮' +
-    '<img src="' + primeira + '" alt="Capa de ' + escapar(nome) + '"' +
-    ' loading="lazy" decoding="async" referrerpolicy="no-referrer"' +
-    ' onerror="var f=Number(this.dataset.f||0);this.dataset.f=f+1;' +
-    'if(f===0){this.src=\'' + base + 'capsule_231x87.jpg\'}' +
-    'else if(f===1){this.src=\'' + base + 'header.jpg\'}' +
-    'else{this.remove()}"></span>';
-}
 function itemHTML(jogo, posicao) {
   var e = estadoEfetivo(jogo);
   var selo = SELO[e];
@@ -1005,8 +971,7 @@ function itemHTML(jogo, posicao) {
       '<span class="votes">' + escapar(jogo.grafico.votosTexto) + "</span></div></div>";
     selos = '<div class="rank-badges">' + selos + "</div>";
   }
-  return "<li><div class=\"game-top\">" + capaHTML(jogo.appid, nomeVisivel) +
-    "<div class=\"game-name\">" + nome + "</div>" +
+  return "<li><div class=\"game-top\"><div class=\"game-name\">" + nome + "</div>" +
     selos + "</div>" +
     (e === "sem"
       ? '<div class="detail">' + escapar(resumoSemPtbr(jogo)) +
@@ -1124,11 +1089,9 @@ function renderizarBloqueados() {
         var b = bloqueioDe(j);
         var motivo = MOTIVOS[b.motivo] || MOTIVOS.tentei;
         return "<tr>" +
-          '<td class="game" data-label="Jogo"><span class="bloqueado-jogo">' +
-            capaHTML(j.appid, nomeExibicao(j)) +
-            '<span><a href="https://store.steampowered.com/app/' + j.appid +
+          '<td class="game" data-label="Jogo"><a href="https://store.steampowered.com/app/' + j.appid +
             '/" target="_blank" rel="noopener">' + escapar(nomeExibicao(j)) + "</a>" +
-            (b.data ? "<small>Informado em " + escapar(b.data) + "</small>" : "") + "</span></span></td>" +
+            (b.data ? "<small>Informado em " + escapar(b.data) + "</small>" : "") + "</td>" +
           '<td data-label="Motivo"><span class="reason ' + motivo[0] + '">' + motivo[1] + "</span></td>" +
           '<td class="why" data-label="Explicação">' + escapar(b.explicacao || "Sem explicação detalhada ainda.") + "</td>" +
           '<td class="why" data-label="Situação"><strong>' +
@@ -1415,9 +1378,7 @@ function desenharSugestoes() {
   caixa.innerHTML = sugestoesAtuais.map(function (x, i) {
     return '<button type="button" role="option" data-sugestao-indice="' + i + '"' +
       ' aria-selected="' + (i === indiceSugestao) + '"' +
-      (i === indiceSugestao ? ' class="ativa"' : "") + ">" +
-      capaHTML(x.appid, x.nome, true) +
-      '<span class="sug-nome">' + escapar(x.nome) +
+      (i === indiceSugestao ? ' class="ativa"' : "") + '><span>' + escapar(x.nome) +
       "</span><small>" + escapar(x.rotulo || "Steam") + "</small></button>";
   }).join("");
   caixa.hidden = false;
@@ -2455,7 +2416,7 @@ function fontesHTML(r) {
   var fontes = r && r.evidence && r.evidence.sources;
   if (!fontes) return "";
   var rotuloEstado = { ok: "conferido", checking: "ainda procurando (link de busca pronto abaixo)", error: "não respondeu nessa varredura" };
-  var partes = ["steam", "github", "guides", "workshop", "nexus"].filter(function (f) { return fontes[f]; })
+  var partes = ["steam", "gamevicio", "tribogamer", "github", "guides", "workshop", "nexus"].filter(function (f) { return fontes[f]; })
     .map(function (f) {
       return FONTE_ROTULO[f] + ": " + (rotuloEstado[fontes[f]] || fontes[f]);
     });
@@ -2553,7 +2514,7 @@ function conteudoAjudanteHTML(appid, nome) {
       (dataAjudante(r.checked_at) ? " em <strong>" + dataAjudante(r.checked_at) + "</strong>" : "") +
       ". <strong>Isso não prova que não exista</strong> — o jogo continua na enquete.</p>" +
       saibaMaisHTML("fontes conferidas e links de busca",
-        "<p>O ajudante conferiu Steam oficial, GitHub, guias da Steam, Steam Workshop e Nexus Mods. " +
+        "<p>O ajudante conferiu Steam oficial, GameVicio, Tribo Gamer, GitHub, guias da Steam, Steam Workshop e Nexus Mods. " +
         "A tradução pode estar num site de tradução ou comunidade que a varredura não alcança. " +
         "O status é revarrido em 2 dias.</p>" +
         fontesHTML(r) + linksEvidenciaHTML(r, nome, appid));
