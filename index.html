@@ -618,7 +618,7 @@ var rankingAjudante = null;
 var rankingErro = false;
 var votosPendentes = lerSalvos("tem-pt-br:votos-pendentes");
 var votosEnviando = {};
-var FONTE_ROTULO = { steam: "Steam oficial", github: "GitHub", guides: "Guias da Steam", workshop: "Steam Workshop", nexus: "Nexus Mods", gamevicio: "GameVicio", tribogamer: "Tribo Gamer" };
+var FONTE_ROTULO = { steam: "Steam oficial", github: "GitHub", guides: "Guias da Steam", workshop: "Steam Workshop", nexus: "Nexus Mods", central: "Central de Traduções", gamevicio: "GameVicio", tribogamer: "Tribo Gamer" };
 var STATUS_AJUDANTE_ROTULO = {
   official: "PT-BR oficial", fan_found: "Tradução de fã encontrada",
   possible: "Possível tradução de fã", not_found_in_scan: "Sem PT-BR oficial — tradução não encontrada na varredura"
@@ -635,7 +635,7 @@ function fontesPendentes(r) {
     if (!fontes.guides) fontes = Object.assign({}, fontes, { guides: "checking" });
   }
   if (!fontes) return [];
-  return ["steam", "gamevicio", "tribogamer", "github", "guides", "workshop", "nexus"].filter(function (f) {
+  return ["steam", "central", "gamevicio", "tribogamer", "github", "guides", "workshop", "nexus"].filter(function (f) {
     return fontes[f] && fontes[f] !== "ok";
   });
 }
@@ -789,10 +789,10 @@ function detalheDe(jogo) {
     : rAj && rAj.status === "not_found_in_scan"
     ? "Tradução de fã não encontrada na varredura automática" +
       (dataAjudante(rAj.checked_at) ? " de " + dataAjudante(rAj.checked_at) : "") +
-      " (GameVicio, Tribo Gamer, GitHub, guias da Steam, Workshop e Nexus, pelo ajudante) — isso não prova que não exista; " +
+      " (Central de Traduções, GameVicio, Tribo Gamer, GitHub, guias da Steam, Workshop e Nexus, pelo ajudante) — isso não prova que não exista; " +
       "se tu conhecer uma, manda pelo pedido de jogo com os créditos de quem traduziu."
     : (jogo.top100 || jogo.lancamento || jogo.catalogoAmpliado)
-    ? "Procurando tradução de fã ainda: este jogo entrou pelas listas da Steam e a varredura automática roda quando o cartão dele aparece na tela (GameVicio, Tribo Gamer, GitHub, guias da Steam, Workshop e Nexus, pelo ajudante) — ninguém aqui afirma que não existe tradução antes de conferir; se tu conhecer uma, manda pelo pedido de jogo com os créditos de quem traduziu."
+    ? "Procurando tradução de fã ainda: este jogo entrou pelas listas da Steam e a varredura automática roda quando o cartão dele aparece na tela (Central de Traduções, GameVicio, Tribo Gamer, GitHub, guias da Steam, Workshop e Nexus, pelo ajudante) — ninguém aqui afirma que não existe tradução antes de conferir; se tu conhecer uma, manda pelo pedido de jogo com os créditos de quem traduziu."
     : "Tradução de fã não encontrada na varredura de 20/12/2026 " +
       "(conferência manual da época nas fontes principais) — isso não prova que não exista; " +
       "se tu conhecer uma, manda pelo pedido de jogo com os créditos de quem traduziu.";
@@ -2455,7 +2455,7 @@ function fontesHTML(r) {
   var fontes = r && r.evidence && r.evidence.sources;
   if (!fontes) return "";
   var rotuloEstado = { ok: "conferido", checking: "ainda procurando (link de busca pronto abaixo)", error: "não respondeu nessa varredura" };
-  var partes = ["steam", "gamevicio", "tribogamer", "github", "guides", "workshop", "nexus"].filter(function (f) { return fontes[f]; })
+  var partes = ["steam", "central", "gamevicio", "tribogamer", "github", "guides", "workshop", "nexus"].filter(function (f) { return fontes[f]; })
     .map(function (f) {
       return FONTE_ROTULO[f] + ": " + (rotuloEstado[fontes[f]] || fontes[f]);
     });
@@ -2483,6 +2483,8 @@ function linksEvidenciaHTML(r, nome, appid) {
   var links = [
     ["Buscar no GitHub", "https://github.com/search?q=" +
       encodeURIComponent('"' + nucleo + '" tradução') + "&type=repositories"],
+    ["Buscar na Central de Traduções", ev.centralSearch ||
+      "https://www.centraldetraducoes.net.br/search?q=" + encodeURIComponent(nucleo)],
     ["Buscar no Nexus Mods", ev.nexusSearch || "https://www.google.com/search?q=" +
       encodeURIComponent('site:nexusmods.com "' + nucleo + '" tradução português')],
     ["Buscar no Workshop da Steam", ev.workshopSearch ||
@@ -2553,7 +2555,7 @@ function conteudoAjudanteHTML(appid, nome) {
       (dataAjudante(r.checked_at) ? " em <strong>" + dataAjudante(r.checked_at) + "</strong>" : "") +
       ". <strong>Isso não prova que não exista</strong> — o jogo continua na enquete.</p>" +
       saibaMaisHTML("fontes conferidas e links de busca",
-        "<p>O ajudante conferiu Steam oficial, GameVicio, Tribo Gamer, GitHub, guias da Steam, Steam Workshop e Nexus Mods. " +
+        "<p>O ajudante conferiu Steam oficial, Central de Traduções, GameVicio, Tribo Gamer, GitHub, guias da Steam, Steam Workshop e Nexus Mods. " +
         "A tradução pode estar num site de tradução ou comunidade que a varredura não alcança. " +
         "O status é revarrido em 2 dias.</p>" +
         fontesHTML(r) + linksEvidenciaHTML(r, nome, appid));
@@ -2816,6 +2818,8 @@ function linksBuscaFa(nome, appid) {
   var links = [
     ["Buscar no GitHub", "https://github.com/search?q=" +
       encodeURIComponent('"' + nucleo + '" tradução') + "&type=repositories"],
+    ["Buscar na Central de Traduções",
+      "https://www.centraldetraducoes.net.br/search?q=" + encodeURIComponent(nucleo)],
     ["Buscar no Nexus Mods", "https://www.google.com/search?q=" +
       encodeURIComponent('site:nexusmods.com "' + nucleo + '" tradução português')],
     appid
