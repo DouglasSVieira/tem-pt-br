@@ -257,7 +257,7 @@ nav.bottom a:active{color:var(--green)}
     <h1>Tem <span class="pt">PT-BR</span>?</h1>
     <p class="sub">Quais jogos da Steam têm <strong>PT-BR oficial</strong>, quais estão <strong>sem PT-BR oficial</strong> e quais já têm <strong>tradução de fã</strong> conferida. Busca o teu jogo:</p>
     <div class="chips">
-      <span class="chip" id="chip-catalogo"><b>101 jogos</b> conferidos na Steam</span>
+      <span class="chip" id="chip-catalogo"><b>Carregando o catálogo…</b></span>
       <span class="chip">Achou tradução de fã? <b>Linka pra todo mundo</b></span>
       <span class="chip">Grátis, <b>sem cadastro</b></span>
     </div>
@@ -281,7 +281,7 @@ nav.bottom a:active{color:var(--green)}
         <button type="button" data-q="Blue Prince">Blue Prince</button>
         <button type="button" data-q="Persona 5 Royal">Persona 5 Royal</button>
         <button type="button" data-q="Portal 2">Portal 2</button>
-        <button type="button" data-q="Deltarune">Deltarune (fora do catálogo)</button>
+        <button type="button" data-q="Deltarune">Deltarune</button>
       </div>
       <div class="filters" role="group" aria-label="Filtrar por situação do PT-BR">
         <button type="button" data-filtro="todos" aria-pressed="true">Todos</button>
@@ -291,17 +291,17 @@ nav.bottom a:active{color:var(--green)}
         <button type="button" data-filtro="favoritos" aria-pressed="false">★ Favoritos</button>
       </div>
       <div class="counters">
-        <div class="counter ok"><span id="c-ok">83</span><small>com PT-BR oficial</small></div>
-        <div class="counter fan"><span id="c-fan">10</span><small>com tradução de fã</small></div>
-        <div class="counter no"><span id="c-no">8</span><small>sem PT-BR oficial</small></div>
-        <div class="counter unk"><span id="c-unk">0</span><small>aguardando nome/idioma</small></div>
+        <div class="counter ok"><span id="c-ok">…</span><small>com PT-BR oficial</small></div>
+        <div class="counter fan"><span id="c-fan">…</span><small>com tradução de fã</small></div>
+        <div class="counter no"><span id="c-no">…</span><small>sem PT-BR oficial</small></div>
+        <div class="counter unk"><span id="c-unk">…</span><small>aguardando nome/idioma</small></div>
       </div>
-      <p class="hint" id="catalogo-progresso" role="status"></p>
+      <p class="hint" id="catalogo-progresso" role="status">Carregando o catálogo completo da Steam… os números acima firmam quando terminar.</p>
       <p class="resultado-busca" id="resultado-busca" role="status"></p>
       <p class="hint" id="ordem-lista" style="margin:4px 0 12px"></p>
       <ul class="games" id="lista"></ul>
       <div class="pager" id="pager-lista"></div>
-      <a class="pedir" href="https://github.com/DouglasSVieira/tem-pt-br/issues/new?title=Pedido%20de%20jogo%3A%20&body=Nome%20do%20jogo%3A%20%0ALink%20da%20Steam%20%28se%20tiver%29%3A%20%0A%0AO%20que%20eu%20quero%20%28apaga%20o%20que%20n%C3%A3o%20for%29%3A%0A-%20Pedir%20pra%20esse%20jogo%20entrar%20no%20cat%C3%A1logo%20/%20na%20enquete%0A-%20Avisar%20que%20j%C3%A1%20existe%20tradu%C3%A7%C3%A3o%20de%20f%C3%A3%20%28cola%20o%20link%20e%20os%20cr%C3%A9ditos%20de%20quem%20traduziu%29%0A-%20Corrigir%20uma%20informa%C3%A7%C3%A3o%20do%20site%0A%0ASe%20j%C3%A1%20procurou%20tradu%C3%A7%C3%A3o%20de%20f%C3%A3%2C%20onde%20procurou%3A%20" target="_blank" rel="noopener">Pedir um jogo que não está na lista</a>
+      <a class="pedir" href="https://github.com/DouglasSVieira/tem-pt-br/issues/new?title=Pedido%20de%20jogo%3A%20&body=Link%20da%20Steam%20%28se%20tiver%29%3A%20%0A%0AO%20que%20eu%20quero%20%28apaga%20o%20que%20n%C3%A3o%20for%29%3A%0A-%20Pedir%20pra%20esse%20jogo%20entrar%20no%20cat%C3%A1logo%20/%20na%20enquete%0A-%20Avisar%20que%20j%C3%A1%20existe%20tradu%C3%A7%C3%A3o%20de%20f%C3%A3%20%28cola%20o%20link%20e%20os%20cr%C3%A9ditos%20de%20quem%20traduziu%29%0A-%20Corrigir%20uma%20informa%C3%A7%C3%A3o%20do%20site%0A%0ASe%20j%C3%A1%20procurou%20tradu%C3%A7%C3%A3o%20de%20f%C3%A3%2C%20onde%20procurou%3A%20" target="_blank" rel="noopener">Pedir um jogo que não está na lista</a>
       <p class="hint" style="margin-top:10px"><strong>Atenção:</strong> pedir pelo GitHub precisa de uma <strong>conta gratuita no GitHub</strong>. O pedido já abre com um modelo do que escrever: é só completar o nome do jogo e o link da Steam, se tiver, que ele entra na fila de conferência. Conhece uma tradução de fã que falta aqui? Manda pelo mesmo lugar, com os créditos de quem traduziu.</p>
       <p class="hint resumo-essencial" style="margin-top:16px"><strong>Resumo:</strong> achou uma <strong>tradução de fã de verdade</strong>? Manda o link pra gente conferir — confirmando, ela entra no cartão do jogo pra todo mundo.</p>
       <details class="guide"><summary>Saiba mais — como mandar uma tradução de fã</summary>
@@ -317,7 +317,7 @@ nav.bottom a:active{color:var(--green)}
       <h2>Enquete: queremos essa tradução</h2>
       <p class="hint resumo-essencial"><strong>Resumo:</strong> vota nos jogos <strong>sem PT-BR oficial</strong> que tu mais quer em português. Os mais votados orientam os próximos projetos, <strong>um de cada vez</strong> (ranking: só os 10 primeiros).</p>
       <details class="guide"><summary>Saiba mais — como funciona a enquete</summary>
-      <p class="hint">A enquete reúne os jogos <strong>sem PT-BR oficial</strong> cuja <strong>tradução de fã não foi encontrada</strong> — os do catálogo conferidos até 21/12/2026 (conferência manual de 20/12/2026 nas fontes principais, atualizada em 21/12/2026 com o Blue Prince saindo da enquete por ter tradução de fã) e qualquer jogo sem PT-BR que entrar pela varredura automática do ajudante e receber voto. Jogo que ganha tradução de fã sai da enquete: tanto a conferida e cadastrada na mão, quanto a que a <strong>varredura automática do ajudante encontra com força</strong> (Steam, GitHub, Workshop e Nexus) — nesse caso o link fica guardado e o status muda pra todo mundo, sem ninguém precisar cadastrar. Achado <strong>possível</strong> (outra edição, continuação, plataforma diferente) <strong>não</strong> tira o jogo da enquete nem troca o selo: fica marcado pra conferir no cartão do jogo. Vota nos que tu mais quer em português: a ordem dos mais votados é o que orienta a escolha dos próximos projetos, um de cada vez. O ranking mostra <strong>só os 10 mais votados</strong>: foco em poucos projetos, um de cada vez, bem feitos e no menor tempo possível — não uma fila de 100 projetos impossíveis de terminar.</p>
+      <p class="hint">A enquete reúne os jogos <strong>sem PT-BR oficial</strong> cuja <strong>tradução de fã não foi encontrada</strong> — os do catálogo e qualquer jogo sem PT-BR que entrar pela varredura automática do ajudante e receber voto. Jogo que ganha tradução de fã sai da enquete: tanto a conferida e cadastrada na mão, quanto a que a <strong>varredura automática do ajudante encontra com força</strong> (Steam, GitHub, Workshop e Nexus) — nesse caso o link fica guardado e o status muda pra todo mundo, sem ninguém precisar cadastrar. Achado <strong>possível</strong> (outra edição, continuação, plataforma diferente) <strong>não</strong> tira o jogo da enquete nem troca o selo: fica marcado pra conferir no cartão do jogo. Vota nos que tu mais quer em português: a ordem dos mais votados é o que orienta a escolha dos próximos projetos, um de cada vez. O ranking mostra <strong>só os 10 mais votados</strong>: foco em poucos projetos, um de cada vez, bem feitos e no menor tempo possível — não uma fila de 100 projetos impossíveis de terminar.</p>
       </details>
       <div class="notice" role="note">
         <h3>Antes de votar — o essencial</h3>
@@ -329,12 +329,12 @@ nav.bottom a:active{color:var(--green)}
       </div>
       <h3 style="margin-top:18px">Ranking: os 10 mais votados</h3>
       <p class="hint">A porcentagem é a fatia dos votos de cada jogo no total contado. Com poucos votos ela oscila; firma conforme mais gente vota.</p>
-      <ul class="legend">
+      <details class="guide"><summary>Saiba mais — o que significam os selos do ranking</summary><ul class="legend">
         <li><span class="dot green"></span><span><strong>Projeto iniciado</strong> — passou bem na votação, eu aprovei e já comecei a traduzir. Esse selo só aparece quando eu marco, não é automático.</span></li>
         <li><span class="dot blue"></span><span><strong>Possivelmente o próximo</strong> — votação alta (tipo 80–90%) e é o candidato a entrar assim que o projeto atual terminar.</span></li>
         <li><span class="dot amber"></span><span><strong>Passou de 60% dos votos</strong> — entrou na zona de prioridade: é daí que sai o próximo projeto a começar.</span></li>
         <li><span class="dot grey"></span><span><strong>Abaixo de 60% dos votos</strong> — por enquanto só a porcentagem, esperando mais votos pra subir na fila.</span></li>
-      </ul>
+      </ul></details>
       <div class="rank-summary" id="ranking-resumo"></div>
       <p class="hint"><strong>O voto conta de verdade pelo ajudante do site</strong> (um voto por jogo por aparelho, sem cadastro e sem guardar dado pessoal — o ajudante guarda só um código embaralhado do aparelho). O ranking acima é o <strong>top 10 real</strong> somando os votos de todo mundo. Voto contado <strong>não dá pra retirar pela página</strong>, então vota com calma. Se o ajudante não responder na hora (rede, ou página aberta fora do endereço oficial), o voto fica <strong>pendente neste navegador</strong> e a página tenta contar de novo — ele só entra no ranking quando o ajudante confirmar.</p>
       <ul class="games compact" id="ranking"></ul>
@@ -368,7 +368,7 @@ nav.bottom a:active{color:var(--green)}
 
 
   <section id="perfil"><h2>👤 Meu perfil (opcional)</h2>
-<p class="hint resumo-essencial"><strong>Resumo:</strong> conta opcional pra salvar favoritos e votos — ou continua <strong>convidado anônimo</strong>, que vota normal. Sem e-mail e sem recuperação de senha.</p>
+<p class="hint resumo-essencial"><strong>Resumo:</strong> conta opcional pra guardar favoritos e votos na conta — ou continua <strong>convidado anônimo</strong>, que vota normal. Sem e-mail e sem recuperação de senha.</p>
 <div id="perfil-status" role="status"></div>
 <div id="perfil-form">
 <label>Nome de usuário <input type="text" id="perfil-nome" autocomplete="username" placeholder="Ex.: jogador123"></label>
@@ -379,6 +379,7 @@ nav.bottom a:active{color:var(--green)}
 <button type="button" id="btn-entrar">Entrar</button>
 <button type="button" id="btn-convidado">Continuar como convidado</button>
 </div>
+<div id="perfil-convidado" hidden><p class="hint">Tu estás como <strong>convidado anônimo</strong>: pode usar e votar normalmente, sem conta. Favoritos e votos ficam neste navegador.</p><button type="button" id="btn-sair-convidado">Criar conta ou entrar</button></div>
 <div id="perfil-logado" hidden><p id="perfil-resumo"></p>
 <label>Emoji do perfil <input type="text" id="perfil-emoji-logado" maxlength="8"></label>
 <label>Foto (link https, opcional) <input id="perfil-foto-logado" type="url" placeholder="https://..."></label>
@@ -466,11 +467,11 @@ nav.bottom a:active{color:var(--green)}
   <section id="fonte">
     <div class="card">
       <h2>De onde vêm os dados</h2>
-      <p class="hint">Resumo: o catálogo ampliado tem <span id="f-total">101</span> jogos; <span id="f-conferidos">101</span> já estão conferidos: <strong><span id="f-ok">83</span> têm PT-BR oficial, <span id="f-fan">10</span> têm tradução de fã verificável e <span id="f-no">8</span> estão sem PT-BR oficial</strong>. Outros <span id="f-unk">0</span> ainda estão <strong>aguardando nome/idioma</strong> e ficam fora dessas três contas até a Steam responder (números calculados do catálogo e das correções do ajudante, atualizam sozinhos).</p>
+      <p class="hint">Resumo: o catálogo ampliado tem <span id="f-total">…</span> jogos; <span id="f-conferidos">…</span> já estão conferidos: <strong><span id="f-ok">…</span> têm PT-BR oficial, <span id="f-fan">…</span> têm tradução de fã verificável e <span id="f-no">…</span> estão sem PT-BR oficial</strong>. Outros <span id="f-unk">…</span> ainda estão <strong>aguardando nome/idioma</strong> e ficam fora dessas três contas até a Steam responder (números calculados do catálogo e das correções do ajudante, atualizam sozinhos).</p>
       <details class="guide"><summary>Saiba mais — fontes e varredura em detalhe</summary>
       <p>O idioma de cada jogo vem da página oficial dele na Steam (campo de idiomas suportados), consultada em 20/12/2026. PT-BR oficial só é marcado quando “Portuguese - Brazil” consta lá — português de Portugal não conta como brasileiro. Os jogos da tua lista de desejos ou biblioteca vêm da fonte oficial da Steam (Steam Web API) e são cruzados com esse catálogo aqui no teu navegador; como a lista de desejos só traz os números dos jogos, o nome de quem está fora do catálogo também vem da fonte oficial da Steam. Jogo fora do catálogo com appid tem nome e idiomas conferidos nessa mesma fonte oficial, direto no navegador; só fica “não conferido” se a Steam não devolver os dados ou se tu colar só o nome, sem appid — sem chute em nenhum caso.</p>
       <p class="hint"><strong>Varredura automática de tradução de fã:</strong> pra qualquer jogo sem PT-BR oficial com appid — do catálogo, da tua biblioteca, da lista de desejos ou da lista colada — o <strong>ajudante do site</strong> (um programinha gratuito na Cloudflare, feito pra isso) confere pelo servidor a <strong>Steam oficial</strong> (PT-BR oficial?), o <strong>GitHub</strong>, os <strong>guias da Steam</strong> (achado em guia entra como possível, pra conferência), o <strong>Steam Workshop</strong> e o <strong>Nexus Mods</strong>. Achou tradução forte de alguém: ele <strong>guarda o link e a fonte, muda o status do jogo pra todo mundo e o jogo sai da enquete</strong>. Achado duvidoso (outra edição, continuação) fica como <strong>possível</strong>, sem trocar o selo sozinho. Não achou: fica “não encontrada na varredura” com a data e o estado de cada fonte — <strong>nunca afirma que não existe</strong>. Fonte que não responde ou fica “procurando ainda” (o Workshop, por exemplo, enquanto a chave da Steam não estiver no ajudante) entra com o <strong>link de busca pronto</strong> no cartão. O status guardado vale por 7 dias e depois é revarrido. Busca só pelo nome, sem appid, não passa pelo ajudante: caça no GitHub direto pelo navegador, com links pras outras fontes. Os votos também contam pelo ajudante (um por jogo por aparelho, só com um código embaralhado do aparelho), o ranking público mostra só o top 10 real; a lista completa fica só no painel privado do Douglas, fora desta página.</p>
-      <p class="hint">Dos <span id="d-total">101</span> jogos do catálogo ampliado (<span id="d-conferidos">101</span> conferidos e <span id="d-unk">0</span> ainda aguardando nome/idioma): <strong><span id="d-ok">83</span> têm PT-BR oficial</strong> (o Tavern Legends entrou nessa lista: ganhou PT-BR oficial na atualização 1.1, de 13/12/2026), <strong><span id="d-fan">10</span> têm tradução de fã verificável</strong> — <span id="d-lista-fa">Blue Prince, Brothers in Arms: Road to Hill 30, CrossCode, Defilade, Don’t Starve Together, OMORI, Persona 5 Royal, SIGNALIS, Undertale e Universe for Sale</span>, cada um com link, estado e ressalvas no cartão do jogo — e <strong><span id="d-no">8</span> estão sem PT-BR oficial e com tradução de fã não encontrada na varredura</strong>, incluindo o Foxhole, que só tem português de Portugal. “Não encontrada na varredura” não afirma que não exista: só afirma que ela não apareceu no GitHub, no Nexus Mods, na Steam, nos sites de tradução e nas comunidades consultadas — se tu conhecer uma, manda pelo pedido de jogo com os créditos.</p>
+      <p class="hint">Dos <span id="d-total">…</span> jogos do catálogo ampliado (<span id="d-conferidos">…</span> conferidos e <span id="d-unk">…</span> ainda aguardando nome/idioma): <strong><span id="d-ok">…</span> têm PT-BR oficial</strong> (o Tavern Legends entrou nessa lista: ganhou PT-BR oficial na atualização 1.1, de 13/12/2026), <strong><span id="d-fan">…</span> têm tradução de fã verificável</strong> — <span id="d-lista-fa">carregando…</span>, cada um com link, estado e ressalvas no cartão do jogo — e <strong><span id="d-no">…</span> estão sem PT-BR oficial e com tradução de fã não encontrada na varredura</strong>, incluindo o Foxhole, que só tem português de Portugal. “Não encontrada na varredura” não afirma que não exista: só afirma que ela não apareceu no GitHub, no Nexus Mods, na Steam, nos sites de tradução e nas comunidades consultadas — se tu conhecer uma, manda pelo pedido de jogo com os créditos.</p>
       <p class="hint">Um cuidado com edição: o <strong>Dragon Quest XI</strong> do catálogo é o XI original, e a tradução de fã completa que existe é só do <strong>XI S Definitive Edition</strong> — ela não traduz o XI original, por isso ele continua marcado como sem PT-BR e segue na enquete, com esse aviso no cartão dele.</p>
       </details>
     </div>
@@ -950,9 +951,10 @@ function itemHTML(jogo, posicao) {
         (enviando ? "Contando teu voto no ajudante…"
           : pendente ? "Voto pendente neste navegador — toca pra tentar contar de novo"
           : votou ? "✓ Voto contado pelo ajudante — queremos essa tradução"
-          : "Queremos essa tradução") + "</button>";
+          : "Queremos essa tradução") + "</button>" +
+        (votou || pendente ? "" : '<span class="hint">Voto contado não dá pra retirar pela página.</span>');
     }
-    if (!jogo.nome_pendente && String(jogo.nome || "").trim()) {
+    if (e === "sem" && !jogo.nome_pendente && String(jogo.nome || "").trim()) {
       acoes += '<button type="button" data-pesquisar="' + jogo.appid +
         '" data-pesquisar-nome="' + escapar(nomeVisivel) + '">🔎 Procurar tradução agora</button>';
     }
@@ -1071,11 +1073,12 @@ function renderizarRanking() {
     return linhas.filter(function (l) { return l.status === st; }).length;
   };
   var totalVotos = rankingAjudante ? Number(rankingAjudante.total_votes) || 0 : null;
-  document.getElementById("ranking-resumo").innerHTML =
-    '<div class="counter ok"><span>' + conta("iniciado") + "</span><small>projeto(s) iniciado(s)</small></div>" +
-    '<div class="counter fan"><span>' + (conta("proximo") + conta("prioridade")) + "</span><small>na fila de prioridade (60%+ dos votos)</small></div>" +
-    '<div class="counter"><span>' + (totalVotos === null ? "…" : totalVotos) + "</span><small>" +
-      (totalVotos === null ? "buscando votos no ajudante" : "voto(s) contado(s) pelo ajudante") + "</small></div>";
+  document.getElementById("ranking-resumo").innerHTML = totalVotos === 0
+    ? '<p class="hint"><strong>Ranking vazio por enquanto:</strong> nenhum voto contado ainda. Vota num jogo sem PT-BR oficial na busca acima e ele aparece aqui.</p>'
+    : '<div class="counter ok"><span>' + conta("iniciado") + "</span><small>projeto(s) iniciado(s)</small></div>" +
+      '<div class="counter fan"><span>' + (conta("proximo") + conta("prioridade")) + "</span><small>na fila de prioridade (60%+ dos votos)</small></div>" +
+      '<div class="counter"><span>' + (totalVotos === null ? "…" : totalVotos) + "</span><small>" +
+        (totalVotos === null ? "buscando votos no ajudante" : "voto(s) contado(s) pelo ajudante") + "</small></div>";
   var top10 = linhas.slice(0, 10);
   var nota;
   if (rankingAjudante) {
@@ -1310,6 +1313,10 @@ var progressoCatalogo = { top100: null, lancamentos: null, catalogoAmpliado: nul
 var carregandoListaSteam = { top100: false, lancamentos: false, catalogoAmpliado: false };
 function textoProgressoCatalogo() {
   var partes = [];
+  var carregando = ["top100","lancamentos","catalogoAmpliado"].some(function (t) {
+    return carregandoListaSteam[t] || !progressoCatalogo[t];
+  });
+  if (carregando) partes.push("Carregando o catálogo completo… os números firmam quando terminar.");
   [["top100", "Top 100 Steam"], ["lancamentos", "Lançamentos Steam"],
    ["catalogoAmpliado", "Catálogo ampliado Steam"]]
     .forEach(function (par) {
@@ -1527,7 +1534,7 @@ function nomePlausivel(bruto) {
 }
 function urlPedido(titulo, corpo) {
   var modelo = "\n\n---\nModelo (completa o que faltar):\n" +
-    "Nome do jogo: \nLink da Steam (se tiver): \n" +
+    "Link da Steam (se tiver): \n" +
     "O que eu quero: entrar no catálogo/enquete, avisar tradução de fã que já existe (link + créditos) ou corrigir informação.\n" +
     "Se já procurou tradução de fã, onde procurou: ";
   return "https://github.com/DouglasSVieira/tem-pt-br/issues/new?title=" +
@@ -2900,6 +2907,11 @@ function painelVarreduraHTML(jogo) {
   if (jogo.grafico) return "";
   var e = estadoEfetivo(jogo);
   var r = registroAjudante(jogo);
+  /* Jogo ja resolvido (PT-BR oficial ou traducao de fa conferida,
+     inclusive a cadastrada na mao) nao ganha bloco de varredura:
+     era isso que fazia o Blue Prince dizer "procurando/continua na
+     enquete" embaixo do selo de traducao de fa. */
+  if (e === "com" || e === "fan" || e === "bloqueado") return "";
   if (e !== "sem" && e !== "desconhecido" && !r) return "";
   if (jogo.nomePendente || jogo.nome_pendente || !String(jogo.nome || "").trim()) return "";
   if (/^(Buscando nome|Nome ainda|A Steam não devolveu|Aguardando nome e idioma|Conferindo nome e idioma)/.test(jogo.nome || "")) return "";
@@ -3152,17 +3164,18 @@ retentarVotosPendentes();
 <script>
 (function(){var API="https://tem-pt-br-ajudante.cavalhero608.workers.dev";var $=function(id){return document.getElementById(id)};
 function token(){return localStorage.getItem("tem-pt-br:token")||""}
-function mostrar(u){$("perfil-form").hidden=!!u;$("perfil-logado").hidden=!u;if(u){$("perfil-status").textContent=u.emoji+" Olá, "+u.username+"!";$("perfil-resumo").textContent="⭐ "+u.favorites.length+" favoritos salvos • 🗳️ "+u.votes.length+" votos salvos";$("perfil-emoji").value=u.emoji||"🎮";$("perfil-foto").value=u.photo||"";$("perfil-emoji-logado").value=u.emoji||"🎮";$("perfil-foto-logado").value=u.photo||""}}
+function mostrar(u){$("perfil-form").hidden=!!u||localStorage.getItem("tem-pt-br:convidado")==="1";$("perfil-convidado").hidden=!!u||localStorage.getItem("tem-pt-br:convidado")!=="1";$("perfil-logado").hidden=!u;if(u){$("perfil-status").textContent=u.emoji+" Olá, "+u.username+"!";$("perfil-resumo").textContent="⭐ "+u.favorites.length+" favoritos salvos • 🗳️ "+u.votes.length+" votos salvos";$("perfil-emoji").value=u.emoji||"🎮";$("perfil-foto").value=u.photo||"";$("perfil-emoji-logado").value=u.emoji||"🎮";$("perfil-foto-logado").value=u.photo||""}}
 async function api(path,opts){opts=opts||{};opts.headers=Object.assign({"Content-Type":"application/json"},token()?{Authorization:"Bearer "+token()}:{});var r=await fetch(API+path,opts);var d=await r.json();if(!r.ok)throw new Error(d.error||"erro");return d}
-async function entrar(criar){try{var d=await api(criar?"/auth/register":"/auth/login",{method:"POST",body:JSON.stringify({username:$("perfil-nome").value,password:$("perfil-senha").value,emoji:$("perfil-emoji").value,photo:$("perfil-foto").value})});localStorage.setItem("tem-pt-br:token",d.token);mostrar(d.user);await sincronizar()}catch(e){$("perfil-status").textContent=e.message}}
+async function entrar(criar){try{var d=await api(criar?"/auth/register":"/auth/login",{method:"POST",body:JSON.stringify({username:$("perfil-nome").value,password:$("perfil-senha").value,emoji:$("perfil-emoji").value,photo:$("perfil-foto").value})});localStorage.setItem("tem-pt-br:token",d.token);localStorage.removeItem("tem-pt-br:convidado");mostrar(d.user);await sincronizar()}catch(e){$("perfil-status").textContent=e.message}}
 async function sincronizar(){if(!token())return;try{var fav=JSON.parse(localStorage.getItem("tem-pt-br:favoritos")||"[]");var vot=JSON.parse(localStorage.getItem("tem-pt-br:votos")||"[]");var d=await api("/auth/sync",{method:"POST",body:JSON.stringify({favorites:fav.map(function(a){return{appid:a}}),votes:vot.map(function(a){return{appid:a}})})});mostrar(d.user);$("perfil-status").textContent+=" Favoritos e votos sincronizados."}catch(e){}}
 $("btn-criar-conta").onclick=function(){entrar(true)};$("btn-entrar").onclick=function(){entrar(false)};
-$("btn-convidado").onclick=function(){$("perfil-status").textContent="Modo convidado anônimo: pode usar e votar normalmente.";$("perfil-form").hidden=true};
+$("btn-convidado").onclick=function(){localStorage.setItem("tem-pt-br:convidado","1");mostrar(null);$("perfil-status").textContent="Modo convidado anônimo: pode usar e votar normalmente. Fica salvo neste navegador."};
+$("btn-sair-convidado").onclick=function(){localStorage.removeItem("tem-pt-br:convidado");mostrar(null);$("perfil-status").textContent="Pronto: cria tua conta ou entra abaixo."};
 $("btn-sair").onclick=function(){localStorage.removeItem("tem-pt-br:token");mostrar(null);$("perfil-status").textContent="Você saiu. Pode continuar como convidado."};
 $("btn-sincronizar").onclick=sincronizar;
 $("btn-salvar-perfil").onclick=async function(){try{var d=await api("/auth/profile",{method:"POST",body:JSON.stringify({emoji:$("perfil-emoji-logado").value,photo:$("perfil-foto-logado").value})});mostrar(d.user);$("perfil-status").textContent+=" Perfil salvo."}catch(e){$("perfil-status").textContent=e.message}};
 $("btn-sugestao").onclick=async function(){try{await api("/suggestions",{method:"POST",body:JSON.stringify({text:$("sugestao-texto").value})});$("sugestao-status").textContent="Sugestão enviada, obrigado!";$("sugestao-texto").value=""}catch(e){$("sugestao-status").textContent=e.message}};
-if(token())api("/auth/me").then(function(d){mostrar(d.user)}).catch(function(){localStorage.removeItem("tem-pt-br:token")});
+mostrar(null);if(token())api("/auth/me").then(function(d){mostrar(d.user)}).catch(function(){localStorage.removeItem("tem-pt-br:token")});
 setInterval(sincronizar,30000);
 })();
 </script></body>
