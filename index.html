@@ -628,21 +628,49 @@ function registroAjudante(jogo) {
   var r = jogo && jogo.appid ? ajudanteStatus[jogo.appid] : null;
   return r && r.status ? r : null;
 }
-function fontesPendentes(r) {
+var MOTIVO_FONTE = {
+  sem_chave: "falta a chave da Steam no ajudante",
+  sem_confirmacao: "a consulta não prova que não exista",
+  link_manual: "sem leitura automática autorizada — confere no link de busca",
+  nao_conferido: "não rodou nessa varredura",
+  error: "não respondeu nessa varredura",
+  checking: "respondeu só em parte"
+};
+function fontesNormalizadas(r) {
   var fontes = r && r.evidence && r.evidence.sources;
-  if (fontes) { // registro antigo marcava Nexus "ok" com consulta cega
-    var achados = (r.evidence.findings || []);
-    if (fontes.nexus === "ok" && !achados.some(function (f) { return f.source === "nexus"; })) fontes = Object.assign({}, fontes, { nexus: "checking" });
-    if (!fontes.guides) fontes = Object.assign({}, fontes, { guides: "checking" });
-  }
-  if (!fontes) return [];
-  return ["steam", "central", "gamevicio", "tribogamer", "github", "guides", "workshop", "nexus"].filter(function (f) {
-    return fontes[f] && fontes[f] !== "ok";
+  if (!fontes) return null;
+  fontes = Object.assign({}, fontes);
+  // Registro antigo: "checking" eterno vira o motivo de verdade.
+  var achados = (r.evidence.findings || []);
+  if (fontes.nexus === "ok" && !achados.some(function (f) { return f.source === "nexus"; })) fontes.nexus = "sem_confirmacao";
+  if (fontes.nexus === "checking") fontes.nexus = "sem_confirmacao";
+  if (fontes.workshop === "checking") fontes.workshop = "sem_chave";
+  if (!fontes.guides && fontes.steam) fontes.guides = "nao_conferido";
+  return fontes;
+}
+var ORDEM_FONTES = ["steam", "central", "gamevicio", "tribogamer", "github", "guides", "workshop", "nexus"];
+function fontesPorEstado(r) {
+  var fontes = fontesNormalizadas(r);
+  var out = { conferidas: [], naoConferidas: [], falharam: [] };
+  if (!fontes) return out;
+  ORDEM_FONTES.forEach(function (f) {
+    if (!fontes[f]) return;
+    if (fontes[f] === "ok") out.conferidas.push(f);
+    else if (fontes[f] === "error") out.falharam.push(f);
+    else out.naoConferidas.push(f);
   });
+  return out;
+}
+function fontesPendentes(r) {
+  var p = fontesPorEstado(r);
+  return p.falharam.concat(p.naoConferidas);
 }
 function rotuloFontePendente(r, f) {
-  var estado = r.evidence.sources[f];
-  return FONTE_ROTULO[f] + (estado === "error" ? " (não respondeu)" : " (ainda procurando)");
+  var fontes = fontesNormalizadas(r) || {};
+  return FONTE_ROTULO[f] + " (" + (MOTIVO_FONTE[fontes[f]] || fontes[f]) + ")";
+}
+function listaFontes(lista) {
+  return lista.map(function (f) { return FONTE_ROTULO[f]; }).join(", ");
 }
 function dataAjudante(iso) {
   var t = Date.parse(iso || "");
@@ -726,12 +754,14 @@ function resumoSemPtbr(jogo) {
   if (rAj && rAj.status === "possible") {
     fa = "Possível tradução de fã achada — aguardando conferência antes de divulgar.";
   } else if (rAj && rAj.status === "not_found_in_scan" && fontesPendentes(rAj).length) {
-    fa = "Procurando tradução de fã ainda — a varredura não terminou.";
+    fa = "Nada achado nas fontes conferidas" +
+      (dataAjudante(rAj.checked_at) ? " em " + dataAjudante(rAj.checked_at) : "") +
+      "; " + listaFontes(fontesPendentes(rAj)) + " ainda não deu pra conferir.";
   } else if (rAj && rAj.status === "not_found_in_scan") {
     fa = "Tradução de fã não encontrada nessa varredura" +
       (dataAjudante(rAj.checked_at) ? " de " + dataAjudante(rAj.checked_at) : "") + ".";
   } else if (jogo.top100 || jogo.lancamento || jogo.catalogoAmpliado) {
-    fa = "Procurando tradução de fã ainda.";
+    fa = "Na fila pra conferir tradução de fã.";
   } else {
     fa = "Tradução de fã não encontrada na varredura de 20/12/2026.";
   }
@@ -781,19 +811,20 @@ function detalheDe(jogo) {
       ", mas pode ser de outra edição/continuação — por isso o selo não mudou e ele continua na enquete. " +
       "Confere o achado no painel abaixo; se for deste jogo mesmo, manda pelo pedido com os créditos."
     : rAj && rAj.status === "not_found_in_scan" && fontesPendentes(rAj).length
-    ? "Procurando tradução de fã ainda: nas fontes já conferidas pelo ajudante" +
+    ? "Conferido nas fontes abertas pelo ajudante" +
       (dataAjudante(rAj.checked_at) ? " em " + dataAjudante(rAj.checked_at) : "") +
-      " ela não apareceu, mas " +
-      fontesPendentes(rAj).map(function (f) { return rotuloFontePendente(rAj, f); }).join(" e ") +
-      " ainda não terminou — então ninguém aqui afirma que conferiu tudo nem que não existe tradução. " +
-      "O cartão abaixo tem o link de busca pronto pra conferir na hora; se tu conhecer uma tradução, manda pelo pedido de jogo com os créditos de quem traduziu."
+      " (" + listaFontes(fontesPorEstado(rAj).conferidas) + "): nada achado. " +
+      "Ainda não deu pra conferir: " +
+      fontesPendentes(rAj).map(function (f) { return rotuloFontePendente(rAj, f); }).join("; ") +
+      " — então ninguém aqui afirma que conferiu tudo nem que não existe tradução. " +
+      "O cartão abaixo tem o link de busca pronto e o botão Conferir de novo; se tu conhecer uma tradução, manda pelo pedido de jogo com os créditos de quem traduziu."
     : rAj && rAj.status === "not_found_in_scan"
     ? "Tradução de fã não encontrada na varredura automática" +
       (dataAjudante(rAj.checked_at) ? " de " + dataAjudante(rAj.checked_at) : "") +
-      " (Central de Traduções, GameVicio, Tribo Gamer, GitHub, guias da Steam, Workshop e Nexus, pelo ajudante) — isso não prova que não exista; " +
+      " (Central de Traduções, GitHub e guias da Steam pelo ajudante; GameVicio e Tribo Gamer sem leitura automática autorizada, só link de busca) — isso não prova que não exista; " +
       "se tu conhecer uma, manda pelo pedido de jogo com os créditos de quem traduziu."
     : (jogo.top100 || jogo.lancamento || jogo.catalogoAmpliado)
-    ? "Procurando tradução de fã ainda: este jogo entrou pelas listas da Steam e a varredura automática roda quando o cartão dele aparece na tela (Central de Traduções, GameVicio, Tribo Gamer, GitHub, guias da Steam, Workshop e Nexus, pelo ajudante) — ninguém aqui afirma que não existe tradução antes de conferir; se tu conhecer uma, manda pelo pedido de jogo com os créditos de quem traduziu."
+    ? "Na fila pra conferir: este jogo entrou pelas listas da Steam e a varredura automática confere aos poucos, em fila (Central de Traduções, GitHub e guias da Steam pelo ajudante; GameVicio e Tribo Gamer só no link de busca) — ninguém aqui afirma que não existe tradução antes de conferir; se tu conhecer uma, manda pelo pedido de jogo com os créditos de quem traduziu."
     : "Tradução de fã não encontrada na varredura de 20/12/2026 " +
       "(conferência manual da época nas fontes principais) — isso não prova que não exista; " +
       "se tu conhecer uma, manda pelo pedido de jogo com os créditos de quem traduziu.";
@@ -2394,7 +2425,7 @@ document.addEventListener("click", function (ev) {
   }
   var reconferirAjBtn = ev.target.closest ? ev.target.closest("[data-ajudante-reconferir]") : null;
   if (reconferirAjBtn) {
-    enfileirarAjudante(reconferirAjBtn.getAttribute("data-ajudante-reconferir"),
+    pesquisarTraducaoAgora(reconferirAjBtn.getAttribute("data-ajudante-reconferir"),
       reconferirAjBtn.getAttribute("data-ajudante-nome"), true);
     return;
   }
@@ -2459,9 +2490,9 @@ document.getElementById("btn-atalho").addEventListener("click", function () {
    da enquete pra todo mundo; possible só avisa; not_found_in_scan
    registra a data sem afirmar que não existe. */
 function fontesHTML(r) {
-  var fontes = r && r.evidence && r.evidence.sources;
+  var fontes = fontesNormalizadas(r);
   if (!fontes) return "";
-  var rotuloEstado = { ok: "conferido", checking: "ainda procurando (link de busca pronto abaixo)", error: "não respondeu nessa varredura" };
+  var rotuloEstado = { ok: "conferido", checking: "respondeu só em parte", error: "não respondeu nessa varredura", sem_chave: "não conferido (falta a chave da Steam no ajudante)", sem_confirmacao: "não deu pra confirmar (a consulta não prova ausência)", link_manual: "sem leitura automática autorizada (link de busca abaixo)", nao_conferido: "não rodou nessa varredura" };
   var partes = ["steam", "central", "gamevicio", "tribogamer", "github", "guides", "workshop", "nexus"].filter(function (f) { return fontes[f]; })
     .map(function (f) {
       return FONTE_ROTULO[f] + ": " + (rotuloEstado[fontes[f]] || fontes[f]);
@@ -2544,28 +2575,31 @@ function conteudoAjudanteHTML(appid, nome) {
         fontesHTML(r) + linksEvidenciaHTML(r, nome, appid));
   }
   if (r && r.status === "not_found_in_scan") {
-    var pendentes = fontesPendentes(r);
+    var porEstado = fontesPorEstado(r);
+    var pendentes = porEstado.falharam.concat(porEstado.naoConferidas);
+    var botao = '<button type="button" class="reconferir" data-ajudante-reconferir="' + appid +
+      '" data-ajudante-nome="' + escapar(nome) + '">Conferir de novo</button>' +
+      (r.reconferir_em ? "<p>Conferido há pouco — o botão libera de novo em <strong>" +
+        escapar(dataAjudante(r.reconferir_em)) + "</strong> pra não martelar as fontes.</p>" : "");
     if (pendentes.length) {
-      return "<h4>Procurando tradução de fã ainda — varredura não terminou</h4>" +
-        "<p>Nas fontes já conferidas não apareceu tradução forte, mas a varredura <strong>não terminou</strong> — " +
-        "aqui <strong>não se afirma que não existe tradução</strong>. O jogo continua na enquete.</p>" +
+      return "<h4>Nada achado nas fontes conferidas" +
+        (dataAjudante(r.checked_at) ? " em " + escapar(dataAjudante(r.checked_at)) : "") + "</h4>" +
+        "<p>Conferido: <strong>" + escapar(listaFontes(porEstado.conferidas) || "nenhuma fonte ainda") +
+        "</strong> — nada achado. Ainda não deu pra conferir: <strong>" +
+        escapar(pendentes.map(function (f) { return rotuloFontePendente(r, f); }).join("; ")) +
+        "</strong>. Aqui <strong>não se afirma que não existe tradução</strong>; o jogo continua na enquete " +
+        "e a varredura se repete sozinha (fonte que falhou, em 6 horas; o resto, em 2 dias).</p>" +
         saibaMaisHTML("fontes conferidas e links de busca",
-          "<p>Conferido" +
-          (dataAjudante(r.checked_at) ? " em <strong>" + dataAjudante(r.checked_at) + "</strong>" : "") +
-          "; ainda falta terminar: <strong>" +
-          escapar(pendentes.map(function (f) { return rotuloFontePendente(r, f); }).join(" e ")) +
-          "</strong>. O status é revarrido em 2 dias. Confere agora mesmo nos links de busca prontos:</p>" +
-          fontesHTML(r) + linksEvidenciaHTML(r, nome, appid));
+          fontesHTML(r) + linksEvidenciaHTML(r, nome, appid)) + botao;
     }
     return "<h4>Tradução de fã não encontrada nessa varredura</h4>" +
       "<p>Não achou tradução forte deste jogo" +
-      (dataAjudante(r.checked_at) ? " em <strong>" + dataAjudante(r.checked_at) + "</strong>" : "") +
-      ". <strong>Isso não prova que não exista</strong> — o jogo continua na enquete.</p>" +
+      (dataAjudante(r.checked_at) ? " em <strong>" + escapar(dataAjudante(r.checked_at)) + "</strong>" : "") +
+      ", conferindo " + escapar(listaFontes(porEstado.conferidas)) +
+      ". <strong>Isso não prova que não exista</strong> — o jogo continua na enquete e o status é revarrido em 2 dias.</p>" +
       saibaMaisHTML("fontes conferidas e links de busca",
-        "<p>O ajudante conferiu Steam oficial, Central de Traduções, GameVicio, Tribo Gamer, GitHub, guias da Steam, Steam Workshop e Nexus Mods. " +
-        "A tradução pode estar num site de tradução ou comunidade que a varredura não alcança. " +
-        "O status é revarrido em 2 dias.</p>" +
-        fontesHTML(r) + linksEvidenciaHTML(r, nome, appid));
+        "<p>A tradução pode estar num site de tradução ou comunidade que a varredura não alcança.</p>" +
+        fontesHTML(r) + linksEvidenciaHTML(r, nome, appid)) + botao;
   }
   if (r && r.erro) {
     return "<h4>Procurando tradução de fã… (ajudante não respondeu)</h4>" +
@@ -2578,7 +2612,7 @@ function conteudoAjudanteHTML(appid, nome) {
     "<p>" + (r && r.carregando
       ? "O ajudante está varrendo agora: "
       : "Na fila da varredura automática (um jogo por vez). O ajudante confere: ") +
-    "<strong>Steam oficial, GitHub, Steam Workshop e Nexus Mods</strong> — fonte que não terminar fica “procurando ainda”, com link de busca, sem afirmar que não existe tradução. " +
+    "<strong>Steam oficial, Central de Traduções, GitHub e guias da Steam</strong> — fonte que não der pra conferir aparece com o motivo, com link de busca pronto, sem afirmar que não existe tradução. " +
     "Se achar tradução forte, o link fica guardado, o status muda pra todo mundo e o jogo sai da enquete. " +
     "Enquanto isso, os links de busca já estão prontos:</p>" + links;
 }
@@ -2590,7 +2624,7 @@ function atualizarPaineisAjudante(appid) {
 /* Clique do usuário no jogo: o pesquisador fura a fila e busca na
    hora (sem esperar os outros cartões). Achou tradução forte, o link
    aparece linkado no cartão e o status vale pra todo mundo. */
-function pesquisarTraducaoAgora(appid, nome) {
+function pesquisarTraducaoAgora(appid, nome, forcar) {
   appid = Number(appid);
   if (!appid || !nome) return;
   ajudanteFila = ajudanteFila.filter(function (i) { return i.appid !== appid; });
@@ -2599,7 +2633,7 @@ function pesquisarTraducaoAgora(appid, nome) {
   var painel = document.querySelector('[data-ajudante="' + appid + '"]');
   if (painel) painel.scrollIntoView({ block: "center", behavior: "smooth" });
   var tentar = function (n) {
-    return fetchAjudante("/status?appid=" + appid + "&name=" + encodeURIComponent(nome) + "&prioridade=1", {}, 30000)
+    return fetchAjudante("/status?appid=" + appid + "&name=" + encodeURIComponent(nome) + "&prioridade=1" + (forcar ? "&force=1" : ""), {}, 30000)
       .catch(function (e) {
         if (n >= 2) throw e;
         return new Promise(function (r) { setTimeout(r, 1500 * (n + 1)); })
@@ -2900,7 +2934,7 @@ function conteudoVarreduraHTML(chave) {
       : v.status === "fila"
         ? "Na fila da varredura automática (um jogo por vez, pra respeitar o limite do GitHub). "
         : "A varredura automática entra na fila quando este cartão aparece na tela. ") +
-    "Busca só pelo nome, sem appid, não passa pelo ajudante: Nexus Mods e Steam entram com links de busca prontos — cola o link da loja ou o appid em “Minha lista” pra varredura do ajudante (ele tenta Steam, GitHub, Workshop e Nexus; o que não terminar fica “procurando ainda”) com status guardado pra todo mundo. " +
+    "Busca só pelo nome, sem appid, não passa pelo ajudante: Nexus Mods e Steam entram com links de busca prontos — cola o link da loja ou o appid em “Minha lista” pra varredura do ajudante (ele confere Steam oficial, Central de Traduções, GitHub e guias da Steam; o que não der pra conferir aparece com o motivo) com status guardado pra todo mundo. " +
     "Nada aqui afirma que tradução não existe sem conferir.</p>" + links;
 }
 function painelVarreduraHTML(jogo) {
