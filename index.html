@@ -608,7 +608,8 @@ function statusDoProjeto(jogo, pct) {
    aparelho) e serve o ranking público top 10. A lista completa
    fica só no painel privado do Douglas, fora desta página.
    Contrato público: GET /status?appid=&name=, POST /vote,
-   GET /ranking. Ele só aceita leitura do endereço
+   GET /ranking, GET /traducoes-fa (aprovados no painel, mesclados
+   no catálogo ao abrir — aprovação aparece no site na hora). Ele só aceita leitura do endereço
    oficial do site; fora dele o navegador bloqueia e a página avisa
    com honestidade em vez de fingir resultado. */
 var AJUDANTE_URL = "https://tem-pt-br-ajudante.cavalhero608.workers.dev";
@@ -727,6 +728,7 @@ function estadoDe(jogo) {
   }
   if (r && r.status === "official" && !jogo.nome_pendente) return "com";
   if (TRADUCOES_FA[String(jogo.appid)] && !jogo.nome_pendente) return "fan";
+  if (jogo.traducaoFaAprovada && !jogo.nome_pendente) return "fan";
   if ((jogo.nome_pendente || jogo.ptbr === null || jogo.ptbr === undefined) &&
       !bloqueioDe(jogo)) return "desconhecido";
   if (jogo.ptbr) return "com";
@@ -771,8 +773,8 @@ function detalheDe(jogo) {
   var e = estadoEfetivo(jogo);
   var rAj = registroAjudante(jogo);
   if (rAj && rAj.status === "fan_found" && !TRADUCOES_FA[String(jogo.appid)]) {
-    return "Sem PT-BR oficial, mas a varredura automática achou tradução de fã" +
-      (rAj.fan_source ? " no " + (FONTE_ROTULO[rAj.fan_source] || rAj.fan_source) : "") +
+    return "Sem PT-BR oficial, mas tem tradução de fã conferida e aprovada" +
+      (rAj.fan_source && rAj.fan_source !== "painel" ? " no " + (FONTE_ROTULO[rAj.fan_source] || rAj.fan_source) : "") +
       (rAj.fan_title ? " (“" + rAj.fan_title + "”)" : "") +
       (dataAjudante(rAj.checked_at) ? ", conferido em " + dataAjudante(rAj.checked_at) : "") +
       ". O link ficou guardado e o status vale pra todo mundo — por isso ele saiu da enquete. " +
@@ -802,8 +804,13 @@ function detalheDe(jogo) {
   }
   if (e === "fan") {
     var t = TRADUCOES_FA[String(jogo.appid)];
-    return "Sem PT-BR oficial, mas tem tradução de fã conferida na varredura de " + (t.conferida || "20/12/2026") + ": " +
+    if (t) return "Sem PT-BR oficial, mas tem tradução de fã conferida na varredura de " + (t.conferida || "20/12/2026") + ": " +
       t.autor + ". " + (t.nota || "");
+    var fa = jogo.traducaoFa || {};
+    return "Sem PT-BR oficial, mas tem tradução de fã conferida e aprovada" +
+      (fa.fonte && fa.fonte !== "painel" ? " no " + (FONTE_ROTULO[fa.fonte] || fa.fonte) : "") +
+      (fa.credito ? " (“" + fa.credito + "”)" : "") +
+      ". Confere se serve pra tua versão/edição antes de baixar: completude não é garantida pela busca.";
   }
   var varredura = rAj && rAj.status === "possible"
     ? "A varredura automática achou uma possível tradução de fã" +
@@ -965,7 +972,8 @@ function itemHTML(jogo, posicao) {
   if (e === "fan") {
     var linkFa = TRADUCOES_FA[String(jogo.appid)]
       ? TRADUCOES_FA[String(jogo.appid)].link
-      : (rAjItem && /^https:\/\//.test(rAjItem.fan_link || "") ? rAjItem.fan_link : null);
+      : (rAjItem && /^https:\/\//.test(rAjItem.fan_link || "") ? rAjItem.fan_link
+        : (jogo.traducaoFa && /^https:\/\//.test(jogo.traducaoFa.link || "") ? jogo.traducaoFa.link : null));
     if (linkFa) extra = ' <a href="' + escapar(linkFa) + '" target="_blank" rel="noopener">Baixar / ver a tradução de fã</a>';
   }
   var acoes = "";
@@ -1009,7 +1017,7 @@ function itemHTML(jogo, posicao) {
       '">' + (e === "sem" ? "Pedir pra entrar no catálogo" : "Pedir esse jogo") + "</a></div>";
   }
   var textoSelo = (e === "fan" && TRADUCOES_FA[String(jogo.appid)] && TRADUCOES_FA[String(jogo.appid)].selo) ||
-    (e === "fan" && rAjItem && rAjItem.status === "fan_found" ? "Tradução de fã encontrada" : selo[1]);
+    (e === "fan" && ((rAjItem && rAjItem.status === "fan_found") || jogo.traducaoFaAprovada) ? "Tradução de fã encontrada" : selo[1]);
   var selos = '<span class="badge ' + selo[0] + '">' + textoSelo + "</span>";
   if (jogo.lancamento) selos += '<span class="badge">🆕 Lançamento Steam</span>';
   if (jogo.catalogoAmpliado) selos += '<span class="badge">📚 ' +
@@ -1272,6 +1280,7 @@ var CATALOGO_BASE = CATALOGO.slice();
 var TOP100_STEAM = [];
 var LANCAMENTOS_STEAM = [];
 var CATALOGO_AMPLIADO_STEAM = [];
+var TRADUCOES_FA_APROVADAS = []; /* aprovados no painel, via /traducoes-fa (27/12) */
 /* Catalogo sem repetir: base (biblioteca/desejos do Douglas) + top 100
    + lancamentos da semana mesclam por appid; jogo repetido fica um so,
    ganhando os selos (top100/lancamento) das outras listas. */
@@ -1294,6 +1303,10 @@ function normalizarJogoCatalogo(g, posicao) {
   return jogo;
 }
 function mesclarJogoCatalogo(atual, novo) {
+  if (novo.traducaoFaAprovada) {
+    atual.traducaoFaAprovada = true;
+    atual.traducaoFa = novo.traducaoFa;
+  }
   if (novo.top100) atual.top100 = novo.top100;
   if (novo.lancamento) atual.lancamento = true;
   if (novo.catalogoAmpliado && !atual.catalogoAmpliado) {
@@ -1334,6 +1347,14 @@ function reconstruirCatalogo() {
       ? mesclarJogoCatalogo(porId[g.appid], jogo) : jogo;
   });
   if (configFerramenta.catalogoAmpliado) CATALOGO_AMPLIADO_STEAM.forEach(function (g) {
+    var jogo = normalizarJogoCatalogo(g);
+    porId[g.appid] = porId[g.appid]
+      ? mesclarJogoCatalogo(porId[g.appid], jogo) : jogo;
+  });
+  /* Aprovados no painel entram por último: quem já está no catálogo
+     só ganha o selo de tradução de fã, sem duplicar nem trocar nome;
+     quem estava fora de todas as listas entra no catálogo agora. */
+  TRADUCOES_FA_APROVADAS.forEach(function (g) {
     var jogo = normalizarJogoCatalogo(g);
     porId[g.appid] = porId[g.appid]
       ? mesclarJogoCatalogo(porId[g.appid], jogo) : jogo;
@@ -1635,7 +1656,7 @@ function renderizar() {
   } else if (termo) {
     resultado.textContent = "Nenhum resultado para “" + termoBruto + "” no catálogo.";
   } else if (filtroAtual === "todos") {
-    resultado.textContent = CATALOGO.length + " jogos no catálogo, sem repetir (biblioteca/desejos do Douglas + top 100 + lançamentos da semana + catálogo ampliado em lotes: mais vendidos, mais avaliados e novos populares da Steam)" +
+    resultado.textContent = CATALOGO.length + " jogos no catálogo, sem repetir (biblioteca/desejos do Douglas + top 100 + lançamentos da semana + catálogo ampliado em lotes: mais vendidos, mais avaliados e novos populares da Steam + traduções de fã aprovadas pelo Douglas)" +
       (nUnk ? " — " + nUnk + " ainda aguardando nome/idioma, fora das contas de PT-BR até a Steam responder." : ".");
   } else {
     resultado.textContent = visiveis.length + (visiveis.length === 1 ? " resultado" : " resultados") +
@@ -3174,6 +3195,41 @@ function processarFilaVarredura() {
    dependiam de quais cartões já tinham rolado pra tela (painel dizia
    11/7 e a página 10/8 ao mesmo tempo, 21/12). A fila por cartão
    continua valendo pra revarredura de registro vencido. */
+/* Traduções de fã aprovadas no painel (27/12): o ajudante lista os
+   fan_found e a página mescla no catálogo sem repetir appid — jogo
+   aprovado fora das listas da Steam (ex.: Citizen Sleeper 2,
+   Wonderfall Demo) aparece no site na hora, sem republicar a página.
+   Se a rota falhar (ajudante fora do ar, worker antigo sem a rota),
+   o site segue com o catálogo de sempre: nada quebra. */
+function carregarTraducoesFa() {
+  fetchAjudante("/traducoes-fa", {}, 15000).then(function (dados) {
+    if (!dados || !Array.isArray(dados.games)) return;
+    TRADUCOES_FA_APROVADAS = dados.games.filter(function (g) {
+      return g && Number(g.appid) > 0 && String(g.nome || "").trim() &&
+        /^https:\/\//.test(String(g.link || ""));
+    }).map(function (g) {
+      return { appid: Number(g.appid), nome: String(g.nome).trim(),
+        ptbr: false, ptpt: false, idiomas: 0, traducaoFaAprovada: true,
+        traducaoFa: { link: g.link, fonte: g.fonte || null,
+          credito: g.credito || null, conferido_em: g.conferido_em || null } };
+    });
+    /* Semeia o registro do ajudante pra selo/link/crédito valerem
+       mesmo se o /statuses ainda não voltou (ou falhou). */
+    TRADUCOES_FA_APROVADAS.forEach(function (g) {
+      var atual = ajudanteStatus[g.appid];
+      if (!atual || !atual.status) {
+        ajudanteStatus[g.appid] = { appid: g.appid, name: g.nome,
+          status: "fan_found", fan_link: g.traducaoFa.link,
+          fan_source: g.traducaoFa.fonte, fan_title: g.traducaoFa.credito,
+          checked_at: g.traducaoFa.conferido_em };
+      }
+    });
+    reconstruirCatalogo();
+    renderizar();
+    renderizarSteam();
+    renderizarManual();
+  }).catch(function () { /* rota fora do ar: catálogo segue como estava */ });
+}
 function carregarCorrecoesAjudante() {
   fetchAjudante("/statuses", {}, 20000).then(function (dados) {
     if (!dados || !Array.isArray(dados.games)) return;
@@ -3192,6 +3248,7 @@ carregarTop100();
 carregarLancamentos();
 carregarCatalogoAmpliado();
 carregarCorrecoesAjudante();
+carregarTraducoesFa();
 buscarRanking();
 retentarVotosPendentes();
 </script>
