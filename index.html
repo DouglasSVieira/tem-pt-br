@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<!-- CSP parcial (GitHub Pages não deixa header custom): origens conferidas no código —
+     capas só da Steam (shared.akamai.steamstatic.com), fetch só pro ajudante e pras
+     APIs oficiais da Steam/GitHub, sem fonte externa. 'unsafe-inline' é necessário
+     porque script/estilo/handlers são embutidos nesta página única; mesmo assim a CSP
+     bloqueia script/imagem/conexão de qualquer outra origem, objeto e troca de base.
+     frame-ancestors não funciona em <meta>, por isso não entra aqui. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://shared.akamai.steamstatic.com; connect-src 'self' https://tem-pt-br-ajudante.cavalhero608.workers.dev https://api.steampowered.com https://steamcommunity.com https://api.github.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="icon" href="data:,">
 <title>Tem PT-BR?</title>
 <style>
@@ -372,7 +379,7 @@ nav.bottom a:active{color:var(--green)}
 <div id="perfil-status" role="status"></div>
 <div id="perfil-form">
 <label>Nome de usuário <input type="text" id="perfil-nome" autocomplete="username" placeholder="Ex.: jogador123"></label>
-<label>Senha <input id="perfil-senha" type="password" autocomplete="current-password" placeholder="mínimo 4 caracteres"></label>
+<label>Senha <input id="perfil-senha" type="password" autocomplete="current-password" placeholder="mínimo 8 caracteres pra criar conta"></label>
 <label>Emoji do perfil <input type="text" id="perfil-emoji" value="🎮" maxlength="8"></label>
 <label>Foto (link https, opcional) <input id="perfil-foto" type="url" placeholder="https://..."></label>
 <button type="button" class="primary" id="btn-criar-conta">Criar conta</button>
@@ -385,7 +392,14 @@ nav.bottom a:active{color:var(--green)}
 <label>Foto (link https, opcional) <input id="perfil-foto-logado" type="url" placeholder="https://..."></label>
 <button type="button" id="btn-salvar-perfil">Salvar emoji/foto</button>
 <button type="button" id="btn-sincronizar">Sincronizar favoritos e votos</button>
-<button type="button" id="btn-sair">Sair</button></div>
+<button type="button" id="btn-sair">Sair</button>
+<button type="button" id="btn-apagar-conta" style="border-color:var(--red);color:var(--red)">Apagar minha conta</button>
+<div id="apagar-confirmacao" hidden>
+<p class="hint"><strong>Tem certeza?</strong> Apagar a conta apaga teus dados guardados no ajudante (nome de usuário, emoji/foto, favoritos e votos da conta) e <strong>não tem volta</strong>. Tu voltas a usar o site como convidado anônimo. Pra confirmar, digita tua senha atual:</p>
+<label>Senha atual <input id="perfil-senha-apagar" type="password" autocomplete="current-password" placeholder="tua senha atual"></label>
+<button type="button" id="btn-confirmar-apagar" style="border-color:var(--red);color:var(--red)">Sim, apagar minha conta pra sempre</button>
+<button type="button" id="btn-cancelar-apagar">Cancelar, manter minha conta</button>
+</div></div>
 <h3>💡 Sugestões pra ferramenta</h3>
 <textarea id="sugestao-texto" placeholder="Sugestão de melhoria do perfil ou da ferramenta"></textarea>
 <button type="button" class="primary" id="btn-sugestao">Enviar sugestão</button>
@@ -483,6 +497,7 @@ nav.bottom a:active{color:var(--green)}
       <a href="https://github.com/DouglasSVieira/UniChat" target="_blank" rel="noopener">UniChat</a>
     </p>
     <p>Projeto de fã, gratuito e sem cadastro, sem ligação com a Valve. Steam é marca da Valve Corporation.</p>
+    <p id="privacidade"><strong>Privacidade, em resumo:</strong> este site guarda só o mínimo — se tu criares conta (opcional), o nome de usuário, o emoji/foto que tu escolheres e teus favoritos/votos; <strong>sem e-mail e sem documento</strong>. Pra evitar spam e voto repetido, o ajudante guarda só uma versão embaralhada (hash) do teu IP e do aparelho, nunca o número puro. Nada aqui é vendido nem compartilhado com terceiros. E tu mandas nos teus dados: no teu perfil tem o botão <strong>“Apagar minha conta”</strong>, que apaga a conta e os dados dela. © 2026 DouglasSVieira.</p>
     <p>Pedido de jogo, tradução de fã pra cadastrar ou correção: <a href="https://github.com/DouglasSVieira/tem-pt-br/issues" target="_blank" rel="noopener">contato pelo GitHub do projeto</a>.</p>
     <p>Acompanha as traduções, sugere jogo e dá teu feedback no Discord do Tem PT-BR? — o servidor <strong>Purg4t0ri0</strong> é meu (do Douglas, dono deste site), então é esse nome mesmo que tu vai ver ao entrar: <a href="https://discord.gg/j9z3TaqZfW" target="_blank" rel="noopener">Purg4t0ri0 — discord.gg/j9z3TaqZfW</a>.</p>
   </footer>
@@ -3256,14 +3271,17 @@ retentarVotosPendentes();
 (function(){var API="https://tem-pt-br-ajudante.cavalhero608.workers.dev";var $=function(id){return document.getElementById(id)};
 function token(){return localStorage.getItem("tem-pt-br:token")||""}
 function mostrar(u){$("perfil-form").hidden=!!u||localStorage.getItem("tem-pt-br:convidado")==="1";$("perfil-convidado").hidden=!!u||localStorage.getItem("tem-pt-br:convidado")!=="1";$("perfil-logado").hidden=!u;if(u){$("perfil-status").textContent=u.emoji+" Olá, "+u.username+"!";$("perfil-resumo").textContent="⭐ "+u.favorites.length+" favoritos salvos • 🗳️ "+u.votes.length+" votos salvos";$("perfil-emoji").value=u.emoji||"🎮";$("perfil-foto").value=u.photo||"";$("perfil-emoji-logado").value=u.emoji||"🎮";$("perfil-foto-logado").value=u.photo||""}}
-async function api(path,opts){opts=opts||{};opts.headers=Object.assign({"Content-Type":"application/json"},token()?{Authorization:"Bearer "+token()}:{});var r=await fetch(API+path,opts);var d=await r.json();if(!r.ok)throw new Error(d.error||"erro");return d}
-async function entrar(criar){try{var d=await api(criar?"/auth/register":"/auth/login",{method:"POST",body:JSON.stringify({username:$("perfil-nome").value,password:$("perfil-senha").value,emoji:$("perfil-emoji").value,photo:$("perfil-foto").value})});localStorage.setItem("tem-pt-br:token",d.token);localStorage.removeItem("tem-pt-br:convidado");mostrar(d.user);await sincronizar()}catch(e){$("perfil-status").textContent=e.message}}
+async function api(path,opts){opts=opts||{};opts.headers=Object.assign({"Content-Type":"application/json"},token()?{Authorization:"Bearer "+token()}:{});var r=await fetch(API+path,opts);var d=await r.json().catch(function(){return{}});if(!r.ok){var e=new Error(d.error||"erro");e.status=r.status;throw e}return d}
+async function entrar(criar){if(criar&&$("perfil-senha").value.length<8){$("perfil-status").textContent="Pra criar conta, a senha precisa de pelo menos 8 caracteres. Escolhe uma um pouquinho maior e tenta de novo.";return}try{var d=await api(criar?"/auth/register":"/auth/login",{method:"POST",body:JSON.stringify({username:$("perfil-nome").value,password:$("perfil-senha").value,emoji:$("perfil-emoji").value,photo:$("perfil-foto").value})});localStorage.setItem("tem-pt-br:token",d.token);localStorage.removeItem("tem-pt-br:convidado");mostrar(d.user);await sincronizar()}catch(e){$("perfil-status").textContent=e.message}}
 async function sincronizar(){if(!token())return;try{var fav=JSON.parse(localStorage.getItem("tem-pt-br:favoritos")||"[]");var vot=JSON.parse(localStorage.getItem("tem-pt-br:votos")||"[]");var d=await api("/auth/sync",{method:"POST",body:JSON.stringify({favorites:fav.map(function(a){return{appid:a}}),votes:vot.map(function(a){return{appid:a}})})});mostrar(d.user);$("perfil-status").textContent+=" Favoritos e votos sincronizados."}catch(e){}}
 $("btn-criar-conta").onclick=function(){entrar(true)};$("btn-entrar").onclick=function(){entrar(false)};
 $("btn-convidado").onclick=function(){localStorage.setItem("tem-pt-br:convidado","1");mostrar(null);$("perfil-status").textContent="Modo convidado anônimo: pode usar e votar normalmente. Fica salvo neste navegador."};
 $("btn-sair-convidado").onclick=function(){localStorage.removeItem("tem-pt-br:convidado");mostrar(null);$("perfil-status").textContent="Pronto: cria tua conta ou entra abaixo."};
 $("btn-sair").onclick=function(){localStorage.removeItem("tem-pt-br:token");mostrar(null);$("perfil-status").textContent="Você saiu. Pode continuar como convidado."};
 $("btn-sincronizar").onclick=sincronizar;
+$("btn-apagar-conta").onclick=function(){$("apagar-confirmacao").hidden=false;$("perfil-senha-apagar").value="";$("perfil-status").textContent="Confere o aviso aqui embaixo antes de apagar, tá?";$("perfil-senha-apagar").focus()};
+$("btn-cancelar-apagar").onclick=function(){$("apagar-confirmacao").hidden=true;$("perfil-senha-apagar").value="";$("perfil-status").textContent="Conta mantida, nada foi apagado."};
+$("btn-confirmar-apagar").onclick=async function(){var senha=$("perfil-senha-apagar").value;if(!senha){$("perfil-status").textContent="Digita tua senha atual pra confirmar que é tu mesmo.";return}var btn=$("btn-confirmar-apagar");btn.disabled=true;try{await api("/auth/delete",{method:"POST",body:JSON.stringify({password:senha})});localStorage.removeItem("tem-pt-br:token");localStorage.setItem("tem-pt-br:convidado","1");$("apagar-confirmacao").hidden=true;$("perfil-senha-apagar").value="";mostrar(null);$("perfil-status").textContent="Conta apagada e dados da conta removidos. Tu voltaste a convidado anônimo e pode continuar usando e votando normalmente. (Favoritos guardados só neste navegador continuam aqui.)"}catch(e){$("perfil-status").textContent=e.status===429?"Muitas tentativas em pouco tempo. Espera um pouquinho e tenta de novo, tá?":e.message}btn.disabled=false};
 $("btn-salvar-perfil").onclick=async function(){try{var d=await api("/auth/profile",{method:"POST",body:JSON.stringify({emoji:$("perfil-emoji-logado").value,photo:$("perfil-foto-logado").value})});mostrar(d.user);$("perfil-status").textContent+=" Perfil salvo."}catch(e){$("perfil-status").textContent=e.message}};
 $("btn-sugestao").onclick=async function(){try{await api("/suggestions",{method:"POST",body:JSON.stringify({text:$("sugestao-texto").value})});$("sugestao-status").textContent="Sugestão enviada, obrigado!";$("sugestao-texto").value=""}catch(e){$("sugestao-status").textContent=e.message}};
 mostrar(null);if(token())api("/auth/me").then(function(d){mostrar(d.user)}).catch(function(){localStorage.removeItem("tem-pt-br:token")});
